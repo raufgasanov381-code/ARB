@@ -73,6 +73,8 @@ DEFAULTS = {
     "betcity_hours": 48,        # матчи на ближайшие 24 / 48 / 72 часа
     "betcity_batch": 60,        # чемпионатов в одном запросе
     "betcity_threads": 1,
+    "betcity_mode": "burst",    # burst: качаем подряд, при блокировке ждём betcity_block_wait и продолжаем; drip: равномерно по запросу в минуту
+    "betcity_block_wait": 660,  # сколько ждать после блокировки в режиме burst, сек (блок длится ~10 минут)
     "betcity_gap": 4.0,         # пауза между запросами к Бетсити, сек (при блокировке растёт сама до 12 с); при 2 с сайт обрывал соединения после ~6 запросов подряд
     "betcity_burst": 4,         # «ведро»: сколько запросов к Бетсити подряд можно
     "betcity_burst_start": 2,   # сколько запросов подряд разрешено сразу после запуска бота
@@ -984,14 +986,15 @@ def _bc_throttle(cfg):
         now = time.time()
         wait = max(0.0, BC_RATE["next"] - now)
         BC_RATE["next"] = max(now, BC_RATE["next"]) + gap * random.uniform(0.8, 1.3)
-        cap, rate = float(cfg["betcity_burst"]), float(cfg["betcity_per_min"]) / 60.0
-        if BC_RATE["tok"] is None:
-            BC_RATE["tok"], BC_RATE["tok_t"] = float(cfg["betcity_burst_start"]), now
-        tok = min(cap, BC_RATE["tok"] + (now - BC_RATE["tok_t"]) * rate)
-        if tok < 1:
-            wait = max(wait, (1 - tok) / rate)
-            tok = 1.0
-        BC_RATE["tok"], BC_RATE["tok_t"] = tok - 1.0, now + wait          # токен списан в момент отправки запроса
+        if cfg.get("betcity_mode", "burst") != "burst":                    # режим «ведро» (drip): равномерно, по запросу в минуту
+            cap, rate = float(cfg["betcity_burst"]), float(cfg["betcity_per_min"]) / 60.0
+            if BC_RATE["tok"] is None:
+                BC_RATE["tok"], BC_RATE["tok_t"] = float(cfg["betcity_burst_start"]), now
+            tok = min(cap, BC_RATE["tok"] + (now - BC_RATE["tok_t"]) * rate)
+            if tok < 1:
+                wait = max(wait, (1 - tok) / rate)
+                tok = 1.0
+            BC_RATE["tok"], BC_RATE["tok_t"] = tok - 1.0, now + wait      # токен списан в момент отправки запроса
     if wait:
         time.sleep(wait)
 
@@ -1025,10 +1028,16 @@ def _bc_fail(cfg, what, connect=False, detail=False):
         BC_CACHE["fails"] = BC_CACHE.get("fails", 0) + 1
         n = BC_CACHE["fails"]
         BC_RATE["gap"] = min(12.0, (BC_RATE["gap"] or float(cfg["betcity_gap"])) * 1.5)
-        if connect:
+        burst = cfg.get("betcity_mode", "burst") == "burst"
+        if connect and not burst:
             BC_RATE["tok"], BC_RATE["tok_t"] = 0.0, time.time() + 720      # после блокировки ведро пустое
-        # обрыв соединения = блок адреса, он длится ~10 минут после последних запросов (измерено): ждём 12 минут, дальше 24 и т. д. (максимум 40)
-        BC_CACHE["pause"] = time.time() + (min(2400, 720 * 2 ** (n - 1)) if connect else min(600, 60 * 2 ** (n - 1)))
+        # обрыв соединения = блок адреса, он длится ~10 минут после последних запросов (измерено).
+        # burst: собираем пачками без «ведра», после блокировки ждём ровно betcity_block_wait (по умолчанию 11 мин) и продолжаем с того же места;
+        # drip: 12 минут, дальше 24 и т. д. (максимум 40)
+        if connect and burst:
+            BC_CACHE["pause"] = time.time() + float(cfg.get("betcity_block_wait", 660))
+        else:
+            BC_CACHE["pause"] = time.time() + (min(2400, 720 * 2 ** (n - 1)) if connect else min(600, 60 * 2 ** (n - 1)))
         gap = BC_RATE["gap"]
     log("Бетсити: %s — пауза %d с, интервал между запросами %.1f с" % (what, BC_CACHE["pause"] - time.time(), gap))
     if connect and n >= 2:
@@ -1065,8 +1074,9 @@ def betcity_fetch(cfg):
             try:
                 _bc_throttle(cfg)
                 ch = (_bc_req(cfg, "/d/off/champs?rev=4&strip=dep_champs&ids_sp=%d" % sid, timeout=20).get("sports") or {}).get(str(sid)) or {}
+                wide = (cfg.get("horizon_hours") or 0) > 72                # Бетсити считает матчи только на 24/48/72 ч: для недели берём все чемпионаты
                 ids = [str(c["id_ch"]) for c in (ch.get("chmps") or {}).values()
-                       if not c.get("is_future") and not c.get("is_stat") and (c.get("cols") or {}).get(hours, 0) > 0]
+                       if not c.get("is_future") and not c.get("is_stat") and (wide or (c.get("cols") or {}).get(hours, 0) > 0)]
                 chs[sid] = (time.time(), ids)
                 _bc_ok(cfg)
                 log("Бетсити: спорт %d — чемпионатов всего %d, с матчами на %s ч: %d" % (sid, len(ch.get("chmps") or {}), hours, len(ids)))
@@ -1090,7 +1100,7 @@ def betcity_fetch(cfg):
             try:
                 _bc_throttle(cfg)
                 r = _bc_req(cfg, "/d/off/events?rev=6&add=dep_events", "ids=" + ",".join(j), timeout=60)
-                if not sum(len(s.get("chmps") or {}) for s in (r.get("sports") or {}).values()):
+                if not (r.get("sports") if (cfg.get("horizon_hours") or 0) > 72 else sum(len(s.get("chmps") or {}) for s in (r.get("sports") or {}).values())):
                     raise ValueError("пустой ответ (возможно, блокировка IP)")
                 batches[j] = (time.time(), r)
                 _bc_ok(cfg)
@@ -5951,7 +5961,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 78
+VERSION = 79
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
