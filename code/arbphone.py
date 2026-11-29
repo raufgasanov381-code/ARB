@@ -73,6 +73,7 @@ DEFAULTS = {
     "betcity_hours": 48,        # матчи на ближайшие 24 / 48 / 72 часа
     "betcity_batch": 60,        # чемпионатов в одном запросе
     "betcity_threads": 1,
+    "web_keep": 1800,           # сколько секунд вилка без проверки (нет данных её БК) остаётся на сайте, сек
     "betcity_mode": "burst",    # burst: качаем подряд, при блокировке ждём betcity_block_wait и продолжаем; drip: равномерно по запросу в минуту
     "betcity_block_wait": 660,  # сколько ждать после блокировки в режиме burst, сек (блок длится ~10 минут)
     "betcity_gap": 4.0,         # пауза между запросами к Бетсити, сек (при блокировке растёт сама до 12 с); при 2 с сайт обрывал соединения после ~6 запросов подряд
@@ -80,7 +81,7 @@ DEFAULTS = {
     "betcity_burst_start": 2,   # сколько запросов подряд разрешено сразу после запуска бота
     "betcity_per_min": 1.0,     # и сколько запросов в минуту в среднем (одна пачка в 40 секунд)
     "betcity_refresh": 900,     # как часто обновлять каждую пачку чемпионатов, сек
-    "betcity_max_age": 1800,     # матчи старше этого (сек) не используются
+    "betcity_max_age": 2700,     # матчи старше этого (сек) не используются
     "betcity_champs_ttl": 1800, # как часто перечитывать список чемпионатов, сек
     "betcity_detail_ttl": 900,  # как долго хранить страницу матча (все линии), сек
     "betcity_detail_per_cycle": 3,   # сколько страниц матчей догружать за один цикл (запросов к Бетсити — как можно меньше)
@@ -1116,13 +1117,15 @@ def betcity_fetch(cfg):
     load_champs()                                               # затем списки чемпионатов, которые устарели или не загрузились
     due = load_batches()
     cur = set(jobs())
-    for j in [j for j, (t, _) in batches.items() if j not in cur or time.time() - t > cfg["betcity_max_age"]]:
+    for j in [j for j, (t, _) in batches.items() if time.time() - t > cfg["betcity_max_age"]]:
         del batches[j]                                          # устаревшие пачки не используем: старые коэффициенты дают ложные вилки
-    BC_CACHE["done"] = (len(batches), len(cur))
+    # пачки НЕ удаляем только из-за того, что список чемпионатов сдвинулся (появился/исчез один чемпионат): иначе все матчи Бетсити пропадали разом
+    BC_CACHE["done"] = (sum(1 for j in batches if j in cur), len(cur))
     if done[0] or due:
         log("Бетсити: обновлено пачек %d, в запасе %d из %d (ждут обновления: %d)" % (done[0], len(batches), len(cur), len(due)))
     BC_CACHE["t"] = min((t for t, _ in batches.values()), default=0.0)
-    return [r for _, r in batches.values()]
+    BC_CACHE["t_new"] = max((t for t, _ in batches.values()), default=0.0)
+    return [r for _, r in sorted(batches.values(), key=lambda x: -x[0])]       # свежие пачки первыми: при дубле матча берётся свежий коэффициент
 
 
 def betcity_events(replies, now=None):
@@ -5412,7 +5415,10 @@ def run_cycle(cfg, args, sent):
         except Exception as e:
             log("подписки:", type(e).__name__, e)
     if cfg.get("web_repo") and not offline:
-        web_publish(cfg, web_payload([a for a in cands if a["mode"] == "cash" or acceptable(a, cfg)], cfg, now, t_data, info))
+        _pl = web_payload([a for a in cands if a["mode"] == "cash" or acceptable(a, cfg)], cfg, now, t_data, info)
+        _present = {b for b, lst in (("fonbet", fon), ("winline", win), ("betboom", bb), ("betcity", bc), ("leon", lo), ("ligastavok", ls), ("olimp", ol),
+                                     ("polymarket", pm), ("onewin", ow), ("marathon", ma)) if lst}
+        web_publish(cfg, web_sticky(cfg, _pl, _present, now))
     log("%s, вилок %d (подозрительных отброшено %d)" % (info, len(good), sus))
     if args.qc:
         qc(pairs, "Винлайн")
@@ -5935,6 +5941,33 @@ def web_payload(cands, cfg, now, t_data, info):
     return {"updated": int(now), "data_t": int(t_data), "info": info, "bk": BK_TITLE, "usd": usd_rate(cfg) or 0, "arbs": items}
 
 
+STICKY = {}
+
+
+def web_sticky(cfg, payload, present, now):
+    """Проверка старых вилок: вилка, пропавшая из расчёта, остаётся на сайте (с пометкой «не проверена»), пока данные одной из её БК
+    не пришли в этом цикле (проверить нечем) — не дольше web_keep секунд и до начала матча. Если данные всех её БК есть, а вилки нет — она мертва и убирается."""
+    keep = float(cfg.get("web_keep", 1800))
+    cur = {a["id"] for a in payload["arbs"]}
+    for a in payload["arbs"]:
+        STICKY[a["id"]] = {"a": a, "seen": now}
+    extra, dead = [], 0
+    for k, v in list(STICKY.items()):
+        if k in cur:
+            continue
+        a = v["a"]
+        bks = {b["bk"] for b in a["bets"]}
+        if a["start"] <= now or now - v["seen"] > keep or bks <= present:
+            del STICKY[k]
+            dead += bks <= present
+            continue
+        extra.append(dict(a, stale=int(now - v["seen"])))
+    payload["arbs"] = sorted(payload["arbs"] + extra, key=lambda x: (x["start"], -x["pct"]))
+    if extra or dead:
+        log("проверка старых вилок: оставлено без проверки %d (нет данных БК), убрано мёртвых %d" % (len(extra), dead))
+    return payload
+
+
 def _gh(cfg, method, path, body=None, timeout=60):
     req = urllib.request.Request("https://api.github.com" + path, method=method,
                                  data=json.dumps(body).encode() if body is not None else None,
@@ -5961,7 +5994,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 79
+VERSION = 81
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
@@ -6030,7 +6063,8 @@ def fetch_bk(cfg, bk):
             LEON_CACHE["t"] = time.time()
         return LEON_CACHE["ev"], LEON_CACHE["t"]
     if bk == "betcity":
-        return betcity_events(betcity_fetch(cfg)), BC_CACHE["t"] or now
+        ev = betcity_events(betcity_fetch(cfg))
+        return ev, BC_CACHE.get("t_new") or now             # время самой свежей пачки: у работника одна застрявшая пачка не должна «убивать» все данные
     if bk == "betboom":
         msgs, names = betboom_fetch(cfg)
         return bb_events(msgs, names, now=time.time()), time.time()
