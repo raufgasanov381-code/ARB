@@ -230,7 +230,7 @@ function arbOf(id){return(DATA&&DATA.arbs.find(x=>x.id===id))||(PIN[id]&&PIN[id]
 function renderPins(){
   const el=document.getElementById("pins"),ids=Object.keys(PIN).sort((x,y)=>PIN[x].a.start-PIN[y].a.start),now=Date.now()/1000;
   el.innerHTML=ids.length?`<div class="hd2">📌 Сохранённые (${ids.length})</div><div class="sm2">Проверяются при каждом обновлении данных. Пропавшие остаются серыми ещё час, потом убираются; начавшиеся матчи убираются сразу.</div>`+ids.map(id=>{
-    const p=PIN[id],live=DATA&&DATA.arbs.some(x=>x.id===id),m=Math.round((now-(p.seen||now))/60);
+    const p=PIN[id],live=DATA&&DATA.arbs.some(x=>x.id===id&&!x.stale),m=Math.round((now-(p.seen||now))/60);
     return card(p.a,live?'<div class="pinst ok">✓ действует, данные свежие</div>':`<div class="pinst bad">⚠ в последнем обновлении не найдена${m>0?" (последний раз видели "+m+" мин назад)":""} — коэффициенты могли измениться</div>`,!live)}).join(""):""}
 function card(a,st,gone){
   const amt=amounts[a.id]||(a.mode==="freebet"?a.base||1000:1000);
@@ -242,7 +242,7 @@ function card(a,st,gone){
   <div class="pct${a.mode==="cash"&&a.pct>5?" hi":""}">${a.pct.toFixed(2)}%</div></div>
   <div class="bets">${bets}</div>
   <div class="calc"><span>${a.mode==="freebet"?"Размер фрибета":"Сумма на 1-ю ставку"}:</span><input type="number" min="1" step="100" value="${Math.round(amt)}" data-amt="${a.id}"><span>Прибыль: <b data-prof>${money(c.profit)}</b> (${c.pct.toFixed(1)}%)</span></div>
-  ${a.mode==="cash"&&a.pct>5?'<div class="warn">⚠️ Высокая вилка — перед ставкой проверьте коэффициенты вручную</div>':""}${st||""}<button class="pinb${PIN[a.id]?" on":""}" data-pin="${a.id}">${PIN[a.id]?"📌 сохранена — убрать":"📌 сохранить"}</button></div>`}
+  ${a.mode==="cash"&&a.pct>5?'<div class="warn">⚠️ Высокая вилка — перед ставкой проверьте коэффициенты вручную</div>':""}${a.stale?`<div class="pinst bad">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин: данные одной из БК не пришли, коэффициенты могли измениться</div>`:""}${st||""}<button class="pinb${PIN[a.id]?" on":""}" data-pin="${a.id}">${PIN[a.id]?"📌 сохранена — убрать":"📌 сохранить"}</button></div>`}
 function render(){
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.m===mode));
   document.getElementById("today").classList.toggle("on",today);
