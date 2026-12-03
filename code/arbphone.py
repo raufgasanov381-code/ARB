@@ -73,6 +73,9 @@ DEFAULTS = {
     "betcity_hours": 48,        # матчи на ближайшие 24 / 48 / 72 часа
     "betcity_batch": 60,        # чемпионатов в одном запросе
     "betcity_threads": 1,
+    "web_min_cash": -15.0,      # сайт: нижняя граница денежных вилок (минусовые), % — дальше фильтр на самой странице
+    "web_min_conv": 10.0,       # сайт: нижняя граница конверсии фрибета, % (не зависит от min_conv для Telegram)
+    "web_max_cash": 1500,       # сайт: сколько денежных вилок максимум
     "web_keep": 1800,           # сколько секунд вилка без проверки (нет данных её БК) остаётся на сайте, сек
     "betcity_mode": "burst",    # burst: качаем подряд, при блокировке ждём betcity_block_wait и продолжаем; drip: равномерно по запросу в минуту
     "betcity_block_wait": 660,  # сколько ждать после блокировки в режиме burst, сек (блок длится ~10 минут)
@@ -3877,7 +3880,7 @@ def _build(base, opts, cfg, res, freebets=True):
             if found:
                 found.sort(key=lambda r: -r["pct"])
                 res.append(found[0])
-                res.extend(r for r in found[1:] if r["pct"] >= cfg["min_conv"])    # другие исходы под фрибет — для фильтра по коэффициенту
+                res.extend(r for r in found[1:] if r["pct"] >= min(cfg["min_conv"], cfg.get("web_min_conv", 10.0)))    # другие исходы под фрибет — для фильтра по коэффициенту
 
 
 DC_COMBOS = (("1X", "2"), ("X2", "1"), ("12", "X"))
@@ -5415,7 +5418,7 @@ def run_cycle(cfg, args, sent):
         except Exception as e:
             log("подписки:", type(e).__name__, e)
     if cfg.get("web_repo") and not offline:
-        _pl = web_payload([a for a in cands if a["mode"] == "cash" or acceptable(a, cfg)], cfg, now, t_data, info)
+        _pl = web_payload([a for a in cands if web_ok(a, cfg)], cfg, now, t_data, info)
         _present = {b for b, lst in (("fonbet", fon), ("winline", win), ("betboom", bb), ("betcity", bc), ("leon", lo), ("ligastavok", ls), ("olimp", ol),
                                      ("polymarket", pm), ("onewin", ow), ("marathon", ma)) if lst}
         web_publish(cfg, web_sticky(cfg, _pl, _present, now))
@@ -5923,11 +5926,20 @@ def admin_callback(cfg, chat, mid, data):
 WEB = {"t": 0.0, "sha": None, "busy": False, "fails": 0}
 
 
+def web_ok(a, cfg):
+    """Что публикуем на сайт: денежные от web_min_cash (в т.ч. минусовые) до max_profit, фрибеты от web_min_conv. Точные пороги выбираются на странице."""
+    if a["div"] > cfg["max_diverge"]:
+        return False
+    if a["mode"] == "cash":
+        return cfg.get("web_min_cash", -15.0) <= a["pct"] <= max(cfg["max_profit"], 100.0)
+    return a["pct"] >= cfg.get("web_min_conv", 10.0)
+
+
 def web_payload(cands, cfg, now, t_data, info):
     """Вилки для сайта: денежные (прибыль > 0) и фрибетные, без привязки к Telegram. Сами фильтры (БК, сегодня, прибыль) — на странице."""
     items = []
     for a in cands:
-        if not acceptable(a, cfg) or (a["mode"] == "cash" and a["pct"] <= 0):
+        if not web_ok(a, cfg):
             continue
         ev = a["event"]
         items.append({
@@ -5935,8 +5947,8 @@ def web_payload(cands, cfg, now, t_data, info):
             "home": ev["home"], "away": ev["away"], "sport": a["fon"].get("sport") or "Футбол", "league": a["fon"].get("league") or "",
             "fb_bk": a.get("fb_bk", ""), "base": a["base_sum"] if a["mode"] == "freebet" else 0,
             "bets": [{"bk": bk, "o": _html.unescape(bet_label(a, o, bk)), "k": round(v, 3)} for o, bk, v, _ in a["stakes"]]})
-    cash = [x for x in items if x["mode"] == "cash"]
-    fb = sorted((x for x in items if x["mode"] == "freebet"), key=lambda x: -x["pct"])[:int(cfg.get("web_max_freebet", 400))]
+    cash = sorted((x for x in items if x["mode"] == "cash"), key=lambda x: -x["pct"])[:int(cfg.get("web_max_cash", 1500))]
+    fb = sorted((x for x in items if x["mode"] == "freebet"), key=lambda x: -x["pct"])[:int(cfg.get("web_max_freebet", 800))]
     items = sorted(cash + fb, key=lambda x: (x["start"], -x["pct"]))
     return {"updated": int(now), "data_t": int(t_data), "info": info, "bk": BK_TITLE, "usd": usd_rate(cfg) or 0, "arbs": items}
 
@@ -5994,7 +6006,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 81
+VERSION = 82
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
