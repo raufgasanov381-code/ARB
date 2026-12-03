@@ -103,7 +103,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
     <button class="tab" data-m="freebet">Фрибет</button>
   </div>
   <div class="filters">
-    <div class="row"><span class="lab">Прибыль, %</span><span class="meta" style="margin:0">от</span><input id="minp" type="number" step="0.1" value="0"><span class="meta" style="margin:0">до</span><input id="maxp" type="number" step="0.1" placeholder="∞"></div>
+    <div class="row"><span class="lab">Прибыль, %</span><span class="meta" style="margin:0">от</span><input id="minp" type="number" step="any" value="0" placeholder="любая"><span class="meta" style="margin:0">до</span><input id="maxp" type="number" step="0.1" placeholder="∞"></div>
     <div class="row"><span class="lab">Быстро</span><span id="pp" class="row"></span></div>
     <div class="row"><span class="lab">Сортировка</span>
       <select id="sort"><option value="time">по времени матча</option><option value="pct">по прибыли</option></select></div>
@@ -138,7 +138,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 <script>
 const MSK="Europe/Moscow",POLL=75000,STALE=300;
 let DATA=null,mode="cash",bk1=new Set(),bk2=new Set(),today=false,amounts={},minp={cash:0,freebet:0},maxp={cash:0,freebet:0};
-const PRESET={cash:[0,0.5,1,2,3,5,10],freebet:[0,10,20,30,40,50,60,70,80,90]};
+const PRESET0={cash:[-10,-5,-3,-2,-1,0,0.5,1,2,3,5,10],freebet:[10,20,30,40,60,70,80,100,110,200,1000]};
+let PRESET={cash:PRESET0.cash.slice(),freebet:PRESET0.freebet.slice()};
+try{const q=JSON.parse(localStorage.getItem("arbpre")||"{}");for(const m of["cash","freebet"])if(Array.isArray(q[m])&&q[m].length)PRESET[m]=q[m].map(Number).filter(x=>isFinite(x))}catch(e){}
+const ANY=-1e9;
 try{const s=JSON.parse(localStorage.getItem("arbf")||"{}");mode=s.mode||mode;today=!!s.today;bk1=new Set(s.bk1||[]);bk2=new Set(s.bk2||[]);
   minp=Object.assign(minp,s.minp&&typeof s.minp==="object"?s.minp:{});maxp=Object.assign(maxp,s.maxp&&typeof s.maxp==="object"?s.maxp:{});document.getElementById("sort").value=s.sort||"time";amounts=s.amounts||{}}catch(e){}
 function save(){try{localStorage.setItem("arbf",JSON.stringify({mode,today,bk1:[...bk1],bk2:[...bk2],minp,maxp,sort:document.getElementById("sort").value,amounts}))}catch(e){}}
@@ -260,9 +263,12 @@ function render(){
   document.getElementById("l2").textContent=mode==="freebet"?"Ставка против":"2-я БК";
   chips("f1",bk1,lst,c1);chips("f2",bk2,lst,c2);
   const mp=minp[mode]||0,xp=maxp[mode]||0,now=Date.now()/1000,tk=dayKey(now);
-  document.getElementById("minp").value=mp;document.getElementById("maxp").value=xp||"";
-  document.getElementById("pp").innerHTML=PRESET[mode].map(x=>`<button class="chip${Math.abs(mp-x)<1e-9?" on":""}" data-p="${x}">${x?"от "+x+"%":"любая"}</button>`).join("");
-  document.querySelectorAll("#pp .chip").forEach(b=>b.onclick=()=>{minp[mode]=parseFloat(b.dataset.p);save();render()});
+  document.getElementById("minp").value=mp<=-1e8?"":mp;document.getElementById("maxp").value=xp||"";
+  document.getElementById("pp").innerHTML=[ANY,...PRESET[mode]].map(x=>`<button class="chip${Math.abs(mp-x)<1e-9?" on":""}" data-p="${x}">${x===ANY?"любая":"от "+x+"%"}</button>`).join("")+'<button class="chip" id="pedit" type="button">✎ свои</button>';
+  document.getElementById("pedit").onclick=()=>{const r=prompt("Пороги через запятую (можно минусовые). Пусто — по умолчанию:",PRESET[mode].join(", "));if(r===null)return;
+    const v=r.split(/[;, ]+/).map(x=>parseFloat(x.replace(",","."))).filter(x=>isFinite(x)).sort((a,b)=>a-b);PRESET[mode]=v.length?v:PRESET0[mode].slice();
+    try{localStorage.setItem("arbpre",JSON.stringify(PRESET))}catch(e){}render()};
+  document.querySelectorAll("#pp .chip[data-p]").forEach(b=>b.onclick=()=>{minp[mode]=parseFloat(b.dataset.p);save();render()});
   let list=all.filter(a=>a.start>now&&a.pct>=mp&&(!xp||a.pct<=xp)&&(!bk1.size||bk1.has(a.bets[0].bk))&&(!bk2.size||(a.bets[1]&&bk2.has(a.bets[1].bk)))&&(!today||dayKey(a.start)===tk));
   const s=document.getElementById("sort").value;
   list.sort(s==="pct"?(x,y)=>y.pct-x.pct:(x,y)=>x.start-y.start||y.pct-x.pct);
@@ -279,7 +285,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
   savePin();render()});
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{mode=t.dataset.m;bk1.clear();bk2.clear();save();render()});
 document.getElementById("today").onclick=()=>{today=!today;save();render()};
-document.getElementById("minp").onchange=()=>{minp[mode]=parseFloat(document.getElementById("minp").value)||0;save();render()};
+document.getElementById("minp").onchange=()=>{{const v=parseFloat(document.getElementById("minp").value.replace(",","."));minp[mode]=isFinite(v)?v:ANY}save();render()};
 document.getElementById("maxp").onchange=()=>{maxp[mode]=parseFloat(document.getElementById("maxp").value)||0;save();render()};
 const ADM_BKS={fonbet:"Фонбет",winline:"Винлайн",betboom:"БетБум",betcity:"Бетсити",leon:"Леон",ligastavok:"Лига Ставок",olimp:"Олимп",polymarket:"Polymarket",onewin:"1win",marathon:"Марафон"};
 const admEl=id=>document.getElementById(id);
