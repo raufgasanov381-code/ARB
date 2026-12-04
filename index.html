@@ -269,7 +269,7 @@ function render(){
     const v=r.split(/[;, ]+/).map(x=>parseFloat(x.replace(",","."))).filter(x=>isFinite(x)).sort((a,b)=>a-b);PRESET[mode]=v.length?v:PRESET0[mode].slice();
     try{localStorage.setItem("arbpre",JSON.stringify(PRESET))}catch(e){}render()};
   document.querySelectorAll("#pp .chip[data-p]").forEach(b=>b.onclick=()=>{minp[mode]=parseFloat(b.dataset.p);save();render()});
-  let list=all.filter(a=>a.start>now&&a.pct>=mp&&(!xp||a.pct<=xp)&&(!bk1.size||bk1.has(a.bets[0].bk))&&(!bk2.size||(a.bets[1]&&bk2.has(a.bets[1].bk)))&&(!today||dayKey(a.start)===tk));
+  let list=all.filter(a=>!PIN[a.id]&&a.start>now&&a.pct>=mp&&(!xp||a.pct<=xp)&&(!bk1.size||bk1.has(a.bets[0].bk))&&(!bk2.size||(a.bets[1]&&bk2.has(a.bets[1].bk)))&&(!today||dayKey(a.start)===tk));
   const s=document.getElementById("sort").value;
   list.sort(s==="pct"?(x,y)=>y.pct-x.pct:(x,y)=>x.start-y.start||y.pct-x.pct);
   document.getElementById("count").textContent=`Найдено: ${list.length}`;
@@ -356,9 +356,9 @@ function toast(m){const e=document.getElementById("toast");e.textContent=m;e.cla
 async function copyText(s){
   try{await navigator.clipboard.writeText(s);return true}catch(e){}
   try{const a=document.createElement("textarea");a.value=s;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}}
-document.getElementById("list").addEventListener("click",async e=>{const el=e.target.closest(".ev[data-copy]");if(!el)return;
+for(const _id of["list","pins"])document.getElementById(_id).addEventListener("click",async e=>{const el=e.target.closest(".ev[data-copy]");if(!el)return;
   toast(await copyText(el.dataset.copy)?"Скопировано: "+el.dataset.copy:"Не удалось скопировать")});
-document.getElementById("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".ev[data-copy]")){e.preventDefault();e.target.click()}});
+for(const _id of["list","pins"])document.getElementById(_id).addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".ev[data-copy]")){e.preventDefault();e.target.click()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 load();setInterval(load,POLL);setInterval(()=>DATA&&render(),30000);
 </script>
