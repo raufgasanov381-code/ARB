@@ -81,6 +81,16 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 .go:hover{filter:brightness(1.08)}
 .foot{margin-top:18px;font:400 11px var(--mono);color:var(--mut);text-transform:uppercase}
 .foot a{color:var(--mut)}
+
+#term{display:none;background:#050505;border:1px solid var(--line);font:400 11px/1.45 var(--mono);color:#cfd3c7}
+#term .th{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--lime);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}
+#term .ts{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--mut);display:grid;gap:2px}
+#term .ts b{color:var(--ink);font-weight:700}
+#term .tl{padding:8px 10px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+#term .tl div{padding:1px 0}#term .e{color:var(--bad)}#term .w{color:var(--warn)}#term .g{color:var(--lime)}
+#term.show{display:block;margin:0 0 16px}#term.show .tl{max-height:260px}
+@media (min-width:1420px){#term.has{display:block;position:fixed;left:16px;top:28px;bottom:28px;width:calc((100vw - 880px)/2 - 40px);margin:0;display:flex;flex-direction:column}
+ #term.has .tl{flex:1;max-height:none}}
 @media (max-width:560px){.bet{grid-template-columns:1fr auto auto}.bet .bk{grid-column:1/-1}.row .lab{min-width:100%}.filters::after{right:-6px}}
 </style>
 </head>
@@ -111,10 +121,11 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
     <div class="row"><span class="lab" id="l2">2-я БК</span><span id="f2" class="row"></span></div>
     <div class="row"><span class="lab">Когда</span><button class="chip" id="today">Только сегодня</button><span class="meta" id="count"></span><button class="chip" id="admopen2" style="margin-left:auto">⚙ Настройки парсера</button><button class="chip" id="reset">Сбросить фильтры</button></div>
   </div>
+  <div id="term"><div class="th"><span>▌ консоль · termux</span><span id="tage"></span></div><div class="ts" id="tstat"></div><div class="tl" id="tlog"></div></div>
   <div id="pins"></div>
   <div id="list"></div>
   <div class="toast" id="toast" role="status"></div>
-  <div class="foot"><a href="#" id="logout">Сменить код</a> · <a href="#" id="admopen">Настройки парсера</a></div>
+  <div class="foot"><a href="#" id="logout">Сменить код</a> · <a href="#" id="termopen">Консоль</a> · <a href="#" id="admopen">Настройки парсера</a></div>
   <div id="adm" role="dialog" aria-label="Настройки парсера"><div class="box">
     <h3>Настройки парсера</h3>
     <div class="sm">Для администратора. Отдельно для фрибетных и денежных вилок: коэффициент ставки на каждой БК будет в заданных границах; пусто = без ограничения. Телефон подхватывает настройки за ~30 секунд и сразу пересчитывает вилки.</div>
@@ -210,7 +221,7 @@ async function load(){
       else showLock("Не удалось расшифровать данные ("+e.message+"). Обновите страницу.");
       return}
   }else DATA=raw;
-  showApp();render()}
+  showApp();render();loadTerm()}
 function names(){return DATA?DATA.bk:{}}
 function chips(id,set,list,cnt){
   const el=document.getElementById(id);
@@ -359,6 +370,24 @@ async function copyText(s){
 for(const _id of["list","pins"])document.getElementById(_id).addEventListener("click",async e=>{const el=e.target.closest(".ev[data-copy]");if(!el)return;
   toast(await copyText(el.dataset.copy)?"Скопировано: "+el.dataset.copy:"Не удалось скопировать")});
 for(const _id of["list","pins"])document.getElementById(_id).addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".ev[data-copy]")){e.preventDefault();e.target.click()}});
+
+let TERM=null;
+async function loadTerm(){
+  try{const code=getCode();if(!code||!REPO)return;
+    const r=await fetch(`https://api.github.com/repos/${REPO}/contents/console.json?ref=${BR}`,{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});
+    if(!r.ok)return;TERM=await openDoc(await r.json(),code);renderTerm()}catch(e){}}
+function renderTerm(){
+  const el=document.getElementById("term");if(!TERM){el.classList.remove("has");return}
+  el.classList.add("has");const now=Date.now()/1000,age=Math.round((now-TERM.updated)/60),dage=TERM.data_t?Math.round((now-TERM.data_t)/60):null;
+  document.getElementById("tage").textContent=age<1?"сейчас":age+" мин назад";
+  document.getElementById("tstat").innerHTML=`<div>версия <b>${TERM.ver}</b> · роль <b>${esc(TERM.role)}</b></div><div>вилок: денежных <b>${TERM.cash}</b>, фрибетных <b>${TERM.fb}</b>${TERM.stale?`, без проверки <b>${TERM.stale}</b>`:""}</div><div>${esc(TERM.info||"")}</div>`+(dage!==null?`<div>данные: <b>${dage}</b> мин назад</div>`:"")+(TERM.fails?`<div class="e">ошибок публикации подряд: ${TERM.fails}</div>`:"");
+  const cls=l=>/ошибк|error|traceback|не удалось|http [45]\d\d|блок|капч|exception|timeout|ssl/i.test(l)?"e":/пауза|устар|⚠|предупр|нет данных|без проверки/i.test(l)?"w":/сайт:|вилок|найден|матч/i.test(l)?"g":"";
+  const box=document.getElementById("tlog"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
+  box.innerHTML=TERM.lines.map(l=>`<div class="${cls(l)}">${esc(l)}</div>`).join("");if(bottom)box.scrollTop=box.scrollHeight}
+document.getElementById("termopen").onclick=e=>{e.preventDefault();const el=document.getElementById("term");
+  if(!TERM){toast("Консоль видна только владельцу (код из Telegram-аккаунта админа) и после обновления бота до v83");return}
+  el.classList.toggle("show");renderTerm()};
+setInterval(()=>{if(!document.hidden)loadTerm()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 load();setInterval(load,POLL);setInterval(()=>DATA&&render(),30000);
 </script>
