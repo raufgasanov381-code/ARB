@@ -399,14 +399,19 @@ for(const _id of["list","pins"])document.getElementById(_id).addEventListener("c
 for(const _id of["list","pins"])document.getElementById(_id).addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".ev[data-copy]")){e.preventDefault();e.target.click()}});
 
 let TERM=null;
+let TERRM="";
 async function loadTerm(){
-  try{const code=getCode();if(!code||!REPO)return;
+  try{const code=getCode();if(!code){TERRM="нет кода доступа — войдите на сайт своим кодом";renderTerm();return}
+    if(!REPO){TERRM="не определён репозиторий";renderTerm();return}
     const r=await fetch(`https://api.github.com/repos/${REPO}/contents/console.json?ref=${BR}`,{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});
-    if(!r.ok)return;TERM=await openDoc(await r.json(),code);renderTerm()}catch(e){}}
+    if(!r.ok){TERRM="console.json не получен (HTTP "+r.status+")"+(r.status===404?": бот ещё не создал файл — нужна версия 84+ и chat_id":"");renderTerm();return}
+    const raw=await r.json();
+    try{TERM=await openDoc(raw,code);TERRM=""}catch(e){TERM=null;TERRM=e.message==="nokey"?"ваш код не код владельца: консоль шифруется только кодом владельца (код из Telegram-аккаунта админа)":"не удалось расшифровать ("+e.message+")"}
+    renderTerm()}catch(e){TERRM="ошибка: "+(e&&e.message||e);renderTerm()}}
 let TSEL="main";
 function renderTerm(){
   const el=document.getElementById("term");if(!TERM){el.classList.add("has");document.getElementById("ttabs").innerHTML="";document.getElementById("tage").textContent="нет данных";
-    document.getElementById("tstat").innerHTML='<div class="w">Консоль появится, когда на главном телефоне запущена версия 84+ и вы вошли своим кодом владельца. Обычно это 2–3 минуты после запуска.</div>';document.getElementById("tlog").innerHTML="";return}
+    document.getElementById("tstat").innerHTML='<div class="w">Консоль недоступна: '+esc(TERRM||"загрузка…")+'</div>';document.getElementById("tlog").innerHTML="";return}
   el.classList.add("has");const now=Date.now()/1000,ph=TERM.phones||{},ids=["main",...Object.keys(ph).sort()];
   if(!ids.includes(TSEL))TSEL="main";
   const P=TSEL==="main"?{ver:TERM.ver,role:TERM.role,t:TERM.updated,lines:TERM.lines,model:TERM.model,bks:null,paused:false}:ph[TSEL];
@@ -455,7 +460,7 @@ function renderSide(force){
     return `<div class="leg"><div><span class="lh">${esc(nm[b.bk]||b.bk)}</span> <span class="lo">${esc(b.o)}</span></div>
     <div>${st.fbOn?`<button class="fbm${isfb?" on":""}" data-fbleg="${i}">🎁 фрибет</button>`:""}</div>
     <div class="lf"><label>кф<input class="k" type="number" step="0.01" min="1" data-ko="${i}" value="${(st.ko[i]>0?st.ko[i]:b.k).toFixed(2)}"></label>
-    <label>${isfb?"фрибет":"ставка"}<input class="big" type="number" step="100" min="0" data-sk="${i}"></label>
+    <label>${isfb?"фрибет":"ставка"}<input class="big" type="number" step="100" min="0" data-sk="${i}" placeholder="${isfb?"размер фрибета":"сумма"}"></label>
     <label>макс<input type="number" step="100" min="0" data-lim="${i}" placeholder="баланс" value="${st.lim[i]||""}"></label></div></div>`}).join("");
   const links=a.bets.map(b=>{const u=b.url||BKURL[b.bk];return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${b.url?"матч":"открыть"}: ${esc(nm[b.bk]||b.bk)} ↗</a>`:""}).join("");
   el.dataset.id=a.id;
@@ -473,6 +478,8 @@ function updOut(){
   el.querySelectorAll("[data-sk]").forEach(i=>{if(i!==act)i.value=r.s[+i.dataset.sk]||""});
   const bk=el.querySelector("[data-bank]");if(bk&&bk!==act)bk.value=r.cost||"";
   const nm=names(),mn=Math.min(...r.nets),mx=Math.max(...r.nets),base=r.fb>=0?r.s[r.fb]:r.cost,cls=v=>v>=0?"pos":"neg";
+  const need=r.fb>=0?!(st.F>0):!(st.val>0);
+  if(need){document.getElementById("sout").innerHTML='<div class="warn2">'+(r.fb>=0?"Введите размер фрибета в поле «фрибет» — ставка на другую сторону посчитается сама.":"Введите сумму любой ставки или общий банк — остальное посчитается само.")+'</div>';return}
   document.getElementById("sout").innerHTML=`<div class="sum">Вложить деньгами: ${money(r.cost)}</div>`+
    r.nets.map((v,i)=>`<div class="net"><span>если ${esc(a.bets[i].o)} (${esc(nm[a.bets[i].bk]||a.bets[i].bk)})</span><b class="${cls(v)}">${v>=0?"+":""}${money(v)}</b></div>`).join("")+
    `<div class="net sum"><span>Итого</span><b class="${cls(mn)}">${mn===mx?(mn>=0?"+":"")+money(mn):(mn>=0?"+":"")+money(mn)+" … "+(mx>=0?"+":"")+money(mx)}</b></div>`+
