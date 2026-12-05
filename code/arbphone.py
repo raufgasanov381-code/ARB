@@ -199,8 +199,23 @@ FB_BKS = tuple(b for b in BKS if b != "polymarket")   # фрибетов у Poly
 BK_IN = {"": "любой БК", "fonbet": "Фонбете", "winline": "Винлайне", "betboom": "БетБуме", "betcity": "Бетсити", "leon": "Леоне", "ligastavok": "Лиге Ставок", "olimp": "Олимпе", "polymarket": "Polymarket", "onewin": "1win", "marathon": "Марафоне"}
 
 
+LOGBUF = collections.deque(maxlen=160)      # последние строки консоли — для окна «Консоль» на сайте (только владельцу)
+
+
+def _log_clean(t):
+    t = re.sub(r"(?i)(token|bearer|password|cred|секрет|токен)\S*[=: ]+\S+", r"\1=***", t)
+    t = re.sub(r"[A-Za-z0-9_\-]{28,}", "***", t)
+    t = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "x.x.x.x", t)
+    return t[:260]
+
+
 def log(*a):
-    print(dt.datetime.now(MSK).strftime("%H:%M:%S"), *a, flush=True)
+    ts = dt.datetime.now(MSK).strftime("%H:%M:%S")
+    print(ts, *a, flush=True)
+    try:
+        LOGBUF.append(ts + " " + _log_clean(" ".join(str(x) for x in a)))
+    except Exception:
+        pass
 
 
 # ============================================================ конфиг
@@ -6006,7 +6021,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 82
+VERSION = 84
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
@@ -6371,6 +6386,12 @@ def worker_main(cfg):
             sites_thread[0] = threading.Thread(target=keepalive_loop, args=(cfg, keepalive_sites(cfg, bks)), daemon=True)
             sites_thread[0].start()
         code_sync_safe(cfg, "worker")
+        try:
+            worker_log_publish(cfg, wid, state)
+        except SystemExit:
+            raise
+        except Exception as e:
+            log("консоль работника: %s" % type(e).__name__)
         if bks and not paused and time.time() >= due:
             t0 = time.time()
             cfg["bks"] = bks
@@ -6420,6 +6441,94 @@ def web_publish_now(cfg):
     """Сразу опубликовать последние данные (после выдачи/отзыва доступа), не дожидаясь следующего цикла."""
     if WEB.get("payload") and cfg.get("web_repo") and cfg.get("web_token"):
         web_publish(cfg, WEB["payload"], force=True)
+
+
+def _tok_key(cfg):
+    return hashlib.sha256(b"console:" + cfg["web_token"].encode()).digest()
+
+
+def _tok_seal(cfg, doc):
+    """Лог телефона для главного: шифруется ключом из web_token (он есть только у ваших телефонов), репозиторий публичный."""
+    K, iv = _tok_key(cfg), os.urandom(8) + bytes(8)
+    ct = aes_ctr(K, iv, zlib.compress(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode(), 9))
+    return iv + hmac.new(K, iv + ct, hashlib.sha256).digest() + ct
+
+
+def _tok_open(cfg, raw):
+    K, iv, mac, ct = _tok_key(cfg), raw[:16], raw[16:48], raw[48:]
+    if not hmac.compare_digest(mac, hmac.new(K, iv + ct, hashlib.sha256).digest()):
+        return None
+    return json.loads(zlib.decompress(aes_ctr(K, iv, ct)).decode())
+
+
+PHLOG = {"t": 0.0, "n": 0, "sha": {}, "data": {}}
+
+
+def worker_log_publish(cfg, wid, state):
+    """Работник: выложить свою консоль (для окна «Консоль» на сайте), не чаще раза в 90 с и только если появились новые строки."""
+    n = len(LOGBUF) and (LOGBUF[-1], len(LOGBUF))
+    if time.time() - PHLOG["t"] < float(cfg.get("console_every", 90)) or n == PHLOG["n"]:
+        return
+    PHLOG["t"], PHLOG["n"] = time.time(), n
+    doc = {"id": wid, "ver": VERSION, "role": "worker", "t": int(time.time()), "bks": state.get("bks", []), "paused": bool(state.get("paused")),
+           "model": device_info().get("model", ""), "lines": list(LOGBUF)[-100:]}
+    gh_put(cfg, "fleet/%s__log.bin" % re.sub(r"[^\w.-]", "_", wid), _tok_seal(cfg, doc), "log " + wid)
+
+
+def phones_logs_load(cfg):
+    """Главный: прочитать консоли работников (только изменившиеся файлы)."""
+    try:
+        lst = _gh(cfg, "GET", "/repos/%s/contents/fleet?ref=%s" % (cfg["web_repo"], cfg["web_branch"]))
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return
+        raise
+    for f in lst:
+        name = f.get("name", "")
+        if not name.endswith("__log.bin") or PHLOG["sha"].get(name) == f.get("sha"):
+            continue
+        raw = _gh_bytes(cfg, "/repos/%s/contents/fleet/%s?ref=%s" % (cfg["web_repo"], name, cfg["web_branch"]))
+        d = _tok_open(cfg, raw) if raw else None
+        if d:
+            PHLOG["data"][d.get("id") or name] = d
+        PHLOG["sha"][name] = f.get("sha")
+
+
+def console_publish(cfg):
+    """console.json: последние строки консоли + сводка. Шифруется ТОЛЬКО личным кодом владельца (chat_id): подписчики его не откроют."""
+    if not cfg.get("chat_id") or not cfg.get("web_repo") or not cfg.get("web_token"):
+        return
+    pl = WEB.get("payload") or {}
+    arbs = pl.get("arbs") or []
+    doc = {"updated": int(time.time()), "ver": VERSION, "role": cfg.get("role", "main"), "data_t": pl.get("data_t", 0), "info": pl.get("info", ""),
+           "cash": sum(1 for a in arbs if a["mode"] == "cash"), "fb": sum(1 for a in arbs if a["mode"] == "freebet"),
+           "stale": sum(1 for a in arbs if a.get("stale")), "fails": WEB.get("fails", 0), "lines": list(LOGBUF)[-120:], "model": device_info().get("model", "")}
+    try:
+        phones_logs_load(cfg)
+    except Exception as e:
+        log("консоль: логи работников не прочитаны (%s)" % type(e).__name__)
+    doc["phones"] = {k: {kk: v.get(kk) for kk in ("ver", "role", "t", "bks", "paused", "model", "lines")} for k, v in PHLOG["data"].items()}
+    enc = web_encrypt(doc, [ensure_code(cfg, cfg["chat_id"])])
+    data = base64.b64encode(json.dumps(enc, ensure_ascii=False, separators=(",", ":")).encode()).decode()
+    repo, br = cfg["web_repo"], cfg["web_branch"]
+    for attempt in (1, 2):
+        try:
+            if WEB.get("csha") is None:
+                try:
+                    WEB["csha"] = _gh(cfg, "GET", "/repos/%s/contents/console.json?ref=%s" % (repo, br)).get("sha") or ""
+                except urllib.error.HTTPError as e:
+                    if e.code != 404:
+                        raise
+                    WEB["csha"] = ""
+            body = {"message": "console", "content": data, "branch": br}
+            if WEB["csha"]:
+                body["sha"] = WEB["csha"]
+            WEB["csha"] = _gh(cfg, "PUT", "/repos/%s/contents/console.json" % repo, body)["content"]["sha"]
+            return
+        except urllib.error.HTTPError as e:
+            WEB["csha"] = None
+            if e.code not in (409, 422) or attempt == 2:
+                return
 
 
 def web_publish(cfg, payload, force=False):
@@ -6475,6 +6584,10 @@ def web_publish(cfg, payload, force=False):
             log("сайт: не удалось обновить arbs.json (%s %s)%s" % (type(e).__name__, code,
                 " — проверьте web_repo/web_token" if code in (401, 403, 404) else ""))
         finally:
+            try:
+                console_publish(cfg)
+            except Exception:
+                pass
             WEB["busy"] = False
             if WEB.pop("dirty", False):
                 web_publish(cfg, WEB["payload"], force=True)
