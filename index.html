@@ -232,7 +232,7 @@ async function load(){
   if(!REPO){showApp();document.getElementById("list").innerHTML='<div class="msg">Не удалось определить репозиторий. Откройте страницу так: адрес/?repo=логин/репозиторий</div>';return}
   let raw;
   try{
-    const r=await fetch(`https://api.github.com/repos/${REPO}/contents/arbs.json?ref=${BR}`,{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});
+    const r=await repoJson("arbs.json");
     if(!r.ok)throw new Error(r.status);
     raw=await r.json();
   }catch(e){
@@ -400,11 +400,17 @@ for(const _id of["list","pins"])document.getElementById(_id).addEventListener("c
 for(const _id of["list","pins"])document.getElementById(_id).addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".ev[data-copy]")){e.preventDefault();e.target.click()}});
 
 let TERM=null;
+function admTok(){try{return localStorage.getItem("arbadm")||""}catch(e){return""}}
+async function repoJson(path){
+  const tok=admTok(),hd={Accept:"application/vnd.github.raw"};if(tok)hd.Authorization="Bearer "+tok;
+  let r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BR}`,{headers:hd,cache:"no-store"});
+  if((r.status===403||r.status===429||r.status===401)){const r2=await fetch(`https://raw.githubusercontent.com/${REPO}/${BR}/${path}?t=${Math.floor(Date.now()/60000)}`,{cache:"no-store"});if(r2.ok)return{ok:true,status:200,json:()=>r2.json()};return{ok:false,status:r.status}}
+  return r}
 let TERRM="";
 async function loadTerm(){
   try{const code=getCode();if(!code){TERRM="нет кода доступа — войдите на сайт своим кодом";renderTerm();return}
     if(!REPO){TERRM="не определён репозиторий";renderTerm();return}
-    const r=await fetch(`https://api.github.com/repos/${REPO}/contents/console.json?ref=${BR}`,{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});
+    const r=await repoJson("console.json");
     if(!r.ok){TERRM="console.json не получен (HTTP "+r.status+")"+(r.status===404?": бот ещё не создал файл — нужна версия 84+ и chat_id":"");renderTerm();return}
     const raw=await r.json();
     try{TERM=await openDoc(raw,code);TERRM=""}catch(e){TERM=null;TERRM=e.message==="nokey"?"ваш код не код владельца: консоль шифруется только кодом владельца (код из Telegram-аккаунта админа)":"не удалось расшифровать ("+e.message+")"}
