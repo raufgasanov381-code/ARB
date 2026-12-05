@@ -130,7 +130,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
   </div>
   <div id="app">
   <header>
-    <div class="status"><span id="dot" class="dot dead"></span><span id="st">загрузка…</span></div>
+    <div class="status"><span id="dot" class="dot dead"></span><span id="st">загрузка…</span><button class="chip" id="logout2" type="button" style="margin-left:10px">⎋ Выйти</button></div>
   </header>
   <div id="banner"></div>
   <div class="tabs">
@@ -227,6 +227,7 @@ async function tryCode(){
 document.getElementById("codeBtn").onclick=tryCode;
 document.getElementById("code").onkeydown=e=>{if(e.key==="Enter")tryCode()};
 document.getElementById("logout").onclick=e=>{e.preventDefault();setCode("");showLock("")};
+document.getElementById("logout2").onclick=()=>{setCode("");TERM=null;showLock("")};
 async function load(){
   if(!REPO){showApp();document.getElementById("list").innerHTML='<div class="msg">Не удалось определить репозиторий. Откройте страницу так: адрес/?repo=логин/репозиторий</div>';return}
   let raw;
