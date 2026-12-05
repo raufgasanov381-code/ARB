@@ -151,7 +151,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
   <div id="pins"></div>
   <div id="list"></div>
   <div class="toast" id="toast" role="status"></div>
-  <div class="foot"><a href="#" id="logout">Сменить код</a> · <a href="#" id="termopen">Консоль</a> · <a href="#" id="admopen">Настройки парсера</a></div>
+  <div class="foot"><a href="#" id="logout">Сменить код</a><span class="sep"> · </span><a href="#" id="termopen">Консоль</a><span class="sep"> · </span><a href="#" id="admopen">Настройки парсера</a></div>
   <div id="adm" role="dialog" aria-label="Настройки парсера"><div class="box">
     <h3>Настройки парсера</h3>
     <div class="sm">Для администратора. Отдельно для фрибетных и денежных вилок: коэффициент ставки на каждой БК будет в заданных границах; пусто = без ограничения. Телефон подхватывает настройки за ~30 секунд и сразу пересчитывает вилки.</div>
@@ -248,7 +248,7 @@ async function load(){
       else showLock("Не удалось расшифровать данные ("+e.message+"). Обновите страницу.");
       return}
   }else DATA=raw;
-  showApp();render();renderTerm();loadTerm()}
+  showApp();render();adminUI();renderTerm();loadTerm()}
 function names(){return DATA?DATA.bk:{}}
 function chips(id,set,list,cnt){
   const el=document.getElementById(id);
@@ -408,18 +408,21 @@ async function repoJson(path){
   const st=r?r.status:0;
   try{const r2=await fetch(`https://raw.githubusercontent.com/${REPO}/${BR}/${path}?t=${Math.floor(Date.now()/60000)}`,{cache:"no-store"});if(r2.ok)return r2}catch(e){}
   return{ok:false,status:st}}
-let TERRM="";
+let TERRM="",TNOKEY=false;
+function adminUI(){const on=!!TERM||!!admTok()||new URLSearchParams(location.search).has("admin");
+  for(const id of["admopen","admopen2","termopen"]){const e=document.getElementById(id);if(e)e.style.display=on?"":"none"}
+  document.querySelectorAll(".foot .sep").forEach(e=>e.style.display=on?"":"none")}
 async function loadTerm(){
   try{const code=getCode();if(!code){TERRM="нет кода доступа — войдите на сайт своим кодом";renderTerm();return}
     if(!REPO){TERRM="не определён репозиторий";renderTerm();return}
     const r=await repoJson("console.json");
     if(!r.ok){TERRM="console.json не получен (HTTP "+r.status+")"+(r.status===404?": бот ещё не создал файл — нужна версия 84+ и chat_id":"");renderTerm();return}
     const raw=await r.json();
-    try{TERM=await openDoc(raw,code);TERRM=""}catch(e){TERM=null;TERRM=e.message==="nokey"?"ваш код не код владельца: консоль шифруется только кодом владельца (код из Telegram-аккаунта админа)":"не удалось расшифровать ("+e.message+")"}
+    try{TERM=await openDoc(raw,code);TERRM=""}catch(e){TERM=null;TNOKEY=e.message==="nokey";TERRM=e.message==="nokey"?"ваш код не код владельца: консоль шифруется только кодом владельца (код из Telegram-аккаунта админа)":"не удалось расшифровать ("+e.message+")"}
     renderTerm()}catch(e){TERRM="ошибка: "+(e&&e.message||e);renderTerm()}}
 let TSEL="main";
 function renderTerm(){
-  const el=document.getElementById("term");if(!TERM){el.classList.add("has");document.getElementById("ttabs").innerHTML="";document.getElementById("tage").textContent="нет данных";
+  adminUI();const el=document.getElementById("term");if(!TERM){if(TNOKEY&&!admTok()){el.classList.remove("has","show");return}el.classList.add("has");document.getElementById("ttabs").innerHTML="";document.getElementById("tage").textContent="нет данных";
     document.getElementById("tstat").innerHTML='<div class="w">Консоль недоступна: '+esc(TERRM||"загрузка…")+'</div>';document.getElementById("tlog").innerHTML="";return}
   el.classList.add("has");const now=Date.now()/1000,ph=TERM.phones||{},ids=["main",...Object.keys(ph).sort()];
   if(!ids.includes(TSEL))TSEL="main";
