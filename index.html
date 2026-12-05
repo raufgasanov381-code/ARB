@@ -173,7 +173,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
   </div>
 </div>
 <script>
-const MSK="Europe/Moscow",POLL=75000,STALE=300;
+const MSK="Europe/Moscow",POLL=(()=>{try{return localStorage.getItem("arbadm")?75000:120000}catch(e){return 120000}})(),STALE=300;
 let DATA=null,mode="cash",bk1=new Set(),bk2=new Set(),today=false,amounts={},minp={cash:0,freebet:0},maxp={cash:0,freebet:0};
 const PRESET0={cash:[-10,-5,-3,-2,-1,0,0.5,1,2,3,5,10],freebet:[10,20,30,40,60,70,80,100,110,200,1000]};
 let PRESET={cash:PRESET0.cash.slice(),freebet:PRESET0.freebet.slice()};
@@ -402,10 +402,12 @@ for(const _id of["list","pins"])document.getElementById(_id).addEventListener("k
 let TERM=null;
 function admTok(){try{return localStorage.getItem("arbadm")||""}catch(e){return""}}
 async function repoJson(path){
-  const tok=admTok(),hd={Accept:"application/vnd.github.raw"};if(tok)hd.Authorization="Bearer "+tok;
-  let r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BR}`,{headers:hd,cache:"no-store"});
-  if((r.status===403||r.status===429||r.status===401)){const r2=await fetch(`https://raw.githubusercontent.com/${REPO}/${BR}/${path}?t=${Math.floor(Date.now()/60000)}`,{cache:"no-store"});if(r2.ok)return{ok:true,status:200,json:()=>r2.json()};return{ok:false,status:r.status}}
-  return r}
+  const url=`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BR}`,tok=admTok();let r;
+  if(tok){try{r=await fetch(url,{headers:{Accept:"application/vnd.github.raw",Authorization:"Bearer "+tok},cache:"no-store"});if(r.ok)return r}catch(e){}}
+  try{r=await fetch(url,{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});if(r.ok)return r}catch(e){}
+  const st=r?r.status:0;
+  try{const r2=await fetch(`https://raw.githubusercontent.com/${REPO}/${BR}/${path}?t=${Math.floor(Date.now()/60000)}`,{cache:"no-store"});if(r2.ok)return r2}catch(e){}
+  return{ok:false,status:st}}
 let TERRM="";
 async function loadTerm(){
   try{const code=getCode();if(!code){TERRM="нет кода доступа — войдите на сайт своим кодом";renderTerm();return}
@@ -437,7 +439,7 @@ function renderTerm(){
 document.getElementById("termopen").onclick=e=>{e.preventDefault();const el=document.getElementById("term");
   if(!TERM){toast("Консоль видна только владельцу (код из Telegram-аккаунта админа) и после обновления бота до v83");return}
   el.classList.toggle("show");renderTerm()};
-setInterval(()=>{if(!document.hidden)loadTerm()},60000);
+setInterval(()=>{if(!document.hidden)loadTerm()},admTok()?60000:180000);
 
 const BKURL={fonbet:"https://www.fon.bet",winline:"https://winline.ru",betcity:"https://betcity.ru",olimp:"https://www.olimp.bet",leon:"https://leon.ru",ligastavok:"https://www.ligastavok.ru",betboom:"https://betboom.ru",marathon:"https://www.marathonbet.ru",onewin:"https://1win.com",polymarket:"https://polymarket.com"};
 function selArb(){return SEL&&(arbOf(SEL)||SELA)}
