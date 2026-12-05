@@ -438,7 +438,7 @@ function selArb(){return SEL&&(arbOf(SEL)||SELA)}
 function cst(a){
   let s=CALC[a.id];if(s)return s;
   const amt=amounts[a.id]||(a.mode==="freebet"?a.base||1000:1000);
-  return CALC[a.id]=a.mode==="freebet"?{fbOn:true,fb:0,F:Math.round(amt),anchor:null,val:0,ko:{},lim:{}}:{fbOn:false,fb:0,F:2500,anchor:0,val:Math.round(amt),ko:{},lim:{}}}
+  return CALC[a.id]=a.mode==="freebet"?{fbOn:true,fb:0,F:Math.round(amt),anchor:null,val:0,ko:{},lim:{}}:{fbOn:false,fb:0,F:(()=>{try{return parseFloat(localStorage.getItem("arbF"))||2500}catch(_){return 2500}})(),anchor:0,val:Math.round(amt),ko:{},lim:{}}}
 function compute(a,st){
   const n=a.bets.length,k=a.bets.map((b,i)=>st.ko[i]>0?st.ko[i]:b.k),fb=st.fbOn?st.fb:-1;let s;
   if(fb>=0){const F=st.F>0?st.F:0,tt=F*(k[fb]-1);s=k.map((kk,j)=>j===fb?F:tt/kk);
@@ -489,13 +489,16 @@ function updOut(){
    (mn<0?`<div class="warn2">⚠ при одном из исходов будет убыток</div>`:"")}
 document.getElementById("side").addEventListener("input",e=>{
   const a=selArb();if(!a)return;const st=cst(a),t=e.target,v=parseFloat(t.value),j=+(t.dataset.sk??t.dataset.ko??t.dataset.lim??-1);
-  if(t.dataset.sk!==undefined){if(st.fbOn&&st.fb===j){st.F=v>0?v:0;st.anchor=null}else{st.anchor=j;st.val=v>0?v:0}}
+  if(t.dataset.sk!==undefined){if(st.fbOn&&st.fb===j){st.F=v>0?v:0;st.anchor=null;if(v>0)try{localStorage.setItem("arbF",v)}catch(_){}}else{st.anchor=j;st.val=v>0?v:0}}
   else if(t.dataset.ko!==undefined){if(v>=1)st.ko[j]=v;else delete st.ko[j]}
   else if(t.dataset.lim!==undefined){if(v>0)st.lim[j]=v;else delete st.lim[j]}
   else if(t.dataset.bank!==undefined){st.anchor="bank";st.val=v>0?v:0}
   updOut()});
+document.getElementById("side").addEventListener("focusout",e=>{
+  const a=selArb(),t=e.target;if(!a||t.dataset.sk===undefined)return;const st=cst(a);
+  if(st.fbOn&&st.fb===+t.dataset.sk&&!(st.F>0)){let f=2500;try{f=parseFloat(localStorage.getItem("arbF"))||2500}catch(_){}st.F=f;st.anchor=null;updOut()}});
 document.getElementById("side").addEventListener("click",async e=>{
-  const a=selArb();if(!a)return;const st=cst(a),t=e.target.closest("button");if(!t)return;
+  const a=selArb();if(!a)return;const st=cst(a),sv=e.target.closest(".sev[data-copy]");if(sv){toast(await copyText(sv.dataset.copy)?"Скопировано: "+sv.dataset.copy:"Не удалось скопировать");return}const t=e.target.closest("button");if(!t)return;
   if(t.dataset.close!==undefined){SEL=null;renderSide();render();return}
   if(t.dataset.copy!==undefined){toast(await copyText(t.dataset.copy)?"Скопировано: "+t.dataset.copy:"Не удалось скопировать");return}
   if(t.dataset.mode==="fb"){st.fbOn=true;st.anchor=null;st.fb=Math.min(st.fb,a.bets.length-1);renderSide(true)}
