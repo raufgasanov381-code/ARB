@@ -84,6 +84,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 
 #term{display:none;background:#050505;border:1px solid var(--line);font:400 11px/1.45 var(--mono);color:#cfd3c7}
 #term .th{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--lime);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}
+#term .tt-row{display:flex;gap:4px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line)}#term .tt{background:transparent;border:1px solid var(--line);color:var(--mut);font:400 11px var(--mono);padding:3px 8px;cursor:pointer;text-transform:uppercase}#term .tt.on{background:var(--lime);color:var(--limeink);border-color:var(--lime)}#term .tt.old{color:var(--warn)}
 #term .ts{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--mut);display:grid;gap:2px}
 #term .ts b{color:var(--ink);font-weight:700}
 #term .tl{padding:8px 10px;overflow:auto;white-space:pre-wrap;word-break:break-word}
@@ -91,6 +92,30 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 #term.show{display:block;margin:0 0 16px}#term.show .tl{max-height:260px}
 @media (min-width:1420px){#term.has{display:block;position:fixed;left:16px;top:28px;bottom:28px;width:calc((100vw - 880px)/2 - 40px);margin:0;display:flex;flex-direction:column}
  #term.has .tl{flex:1;max-height:none}}
+
+.card{cursor:pointer}.card.sel{outline:1px solid var(--lime);outline-offset:-1px;background:#16190f}
+#side{display:none;background:var(--panel);border:1px solid var(--line);font:400 12px var(--mono);color:var(--ink)}
+#side.show{display:block;position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;z-index:15;border-top:2px solid var(--lime)}
+@media (min-width:1560px){#side.show{left:auto;right:16px;top:28px;bottom:28px;width:calc((100vw - 880px)/2 - 40px);max-height:none;border:1px solid var(--line)}}
+#side .sh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:12px 12px 8px}
+#side .sev{font:700 22px/1.05 var(--head);text-transform:uppercase;cursor:pointer}#side .sev:hover{color:var(--lime)}
+#side .x{background:transparent;border:1px solid var(--line);color:var(--ink);width:28px;height:28px;cursor:pointer;font:700 14px var(--mono);flex:none}
+#side .sm{color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:0 12px 4px}#side .sm b{color:var(--lime)}
+#side .sec{padding:10px 12px;border-top:1px solid var(--line)}
+#side .lk{display:flex;flex-wrap:wrap;gap:6px}
+#side .lk a,#side .lk button,#side .seg button{background:transparent;border:1px solid var(--line);color:var(--ink);font:400 11px var(--mono);padding:5px 8px;text-decoration:none;cursor:pointer;text-transform:uppercase}
+#side .lk a:hover,#side .lk button:hover{border-color:var(--lime);color:var(--lime)}
+#side .seg{display:flex}#side .seg button{flex:1;padding:8px}#side .seg button.on{background:var(--lime);color:var(--limeink);border-color:var(--lime);font-weight:700}
+#side .leg{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+#side .leg:first-of-type{border-top:0}
+#side .lh{color:var(--lime);font-weight:700;text-transform:uppercase}#side .lo{color:var(--ink)}
+#side .lf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
+#side .lf label{color:var(--mut);text-transform:uppercase;display:flex;gap:4px;align-items:center}
+#side input{background:#0c0c0c;border:1px solid var(--line);color:var(--ink);font:400 13px var(--mono);padding:5px 6px;width:84px}
+#side input.k{width:60px}#side input.big{width:110px}
+#side .fbm{border:1px solid var(--line);background:transparent;color:var(--mut);font:400 10px var(--mono);padding:3px 6px;cursor:pointer;text-transform:uppercase}#side .fbm.on{background:var(--lime);color:var(--limeink);border-color:var(--lime)}
+#side .net{display:flex;justify-content:space-between;gap:8px;padding:3px 0}#side .pos{color:var(--lime)}#side .neg{color:var(--bad)}
+#side .sum{font:700 15px var(--mono)}#side .warn2{color:var(--warn);margin-top:6px}
 @media (max-width:560px){.bet{grid-template-columns:1fr auto auto}.bet .bk{grid-column:1/-1}.row .lab{min-width:100%}.filters::after{right:-6px}}
 </style>
 </head>
@@ -121,7 +146,8 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
     <div class="row"><span class="lab" id="l2">2-я БК</span><span id="f2" class="row"></span></div>
     <div class="row"><span class="lab">Когда</span><button class="chip" id="today">Только сегодня</button><span class="meta" id="count"></span><button class="chip" id="admopen2" style="margin-left:auto">⚙ Настройки парсера</button><button class="chip" id="reset">Сбросить фильтры</button></div>
   </div>
-  <div id="term"><div class="th"><span>▌ консоль · termux</span><span id="tage"></span></div><div class="ts" id="tstat"></div><div class="tl" id="tlog"></div></div>
+  <div id="term"><div class="th"><span>▌ консоль · termux</span><span id="tage"></span></div><div class="tt-row" id="ttabs"></div><div class="ts" id="tstat"></div><div class="tl" id="tlog"></div></div>
+  <aside id="side" aria-label="Калькулятор вилки"></aside>
   <div id="pins"></div>
   <div id="list"></div>
   <div class="toast" id="toast" role="status"></div>
@@ -221,7 +247,7 @@ async function load(){
       else showLock("Не удалось расшифровать данные ("+e.message+"). Обновите страницу.");
       return}
   }else DATA=raw;
-  showApp();render();loadTerm()}
+  showApp();render();renderTerm();loadTerm()}
 function names(){return DATA?DATA.bk:{}}
 function chips(id,set,list,cnt){
   const el=document.getElementById(id);
@@ -232,6 +258,7 @@ function calc(a,amount){
   if(a.mode==="cash"){const pay=amount*st[0].k;const rows=st.map(b=>pay/b.k);const tot=rows.reduce((x,y)=>x+y,0);return{rows,profit:pay-tot,pct:(pay-tot)/tot*100}}
   const t=amount*(st[0].k-1);const rows=[amount,...st.slice(1).map(b=>t/b.k)];const hedge=rows.slice(1).reduce((x,y)=>x+y,0);
   return{rows,profit:t-hedge,pct:(t-hedge)/amount*100}}
+let SEL=null,SELA=null,CALC={};
 let PIN={};try{PIN=JSON.parse(localStorage.getItem("arbpin")||"{}")||{}}catch(e){}
 function savePin(){try{localStorage.setItem("arbpin",JSON.stringify(PIN))}catch(e){}}
 const PIN_GONE=3600;
@@ -251,7 +278,7 @@ function card(a,st,gone){
   const c=calc(a,amt);
   const names_=names();
   const bets=a.bets.map((b,i)=>`<div class="bet"><span class="bk">${esc(names_[b.bk]||b.bk)}${a.mode==="freebet"&&i===0?" (фрибет)":""}</span><span>${esc(b.o)}</span><span class="k">${b.k.toFixed(2)}</span><span class="st" data-st="${i}">${stk(b,c.rows[i])}</span></div>`).join("");
-  return `<div class="card${gone?" gone":""}" data-id="${a.id}"${a.mode==="freebet"?" data-fb":""}><div class="top"><div><div class="ev" data-copy="${esc(a.home)} — ${esc(a.away)}" title="Нажмите, чтобы скопировать название матча" role="button" tabindex="0">${esc(a.home)} — ${esc(a.away)}</div>
+  return `<div class="card${gone?" gone":""}${SEL===a.id?" sel":""}" data-id="${a.id}"${a.mode==="freebet"?" data-fb":""}><div class="top"><div><div class="ev" data-copy="${esc(a.home)} — ${esc(a.away)}" title="Нажмите, чтобы скопировать название матча" role="button" tabindex="0">${esc(a.home)} — ${esc(a.away)}</div>
   <div class="meta">${esc(a.league)} // ${esc(a.sport)}</div><div class="meta"><b>${when(a.start)}</b></div></div>
   <div class="pct${a.mode==="cash"&&a.pct>5?" hi":""}">${a.pct.toFixed(2)}%</div></div>
   <div class="bets">${bets}</div>
@@ -285,7 +312,7 @@ function render(){
   list.sort(s==="pct"?(x,y)=>y.pct-x.pct:(x,y)=>x.start-y.start||y.pct-x.pct);
   document.getElementById("count").textContent=`Найдено: ${list.length}`;
   document.getElementById("list").innerHTML=list.length?list.map(a=>card(a)).join(""):'<div class="empty">Подходящих вилок сейчас нет</div>';
-  renderPins();
+  renderPins();renderSide();
   document.querySelectorAll("[data-amt]").forEach(inp=>inp.oninput=()=>{
     const a=arbOf(inp.dataset.amt);const v=parseFloat(inp.value);if(!a||!(v>0))return;
     amounts[a.id]=v;save();const c=calc(a,v),card=inp.closest(".card");
@@ -376,18 +403,100 @@ async function loadTerm(){
   try{const code=getCode();if(!code||!REPO)return;
     const r=await fetch(`https://api.github.com/repos/${REPO}/contents/console.json?ref=${BR}`,{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});
     if(!r.ok)return;TERM=await openDoc(await r.json(),code);renderTerm()}catch(e){}}
+let TSEL="main";
 function renderTerm(){
-  const el=document.getElementById("term");if(!TERM){el.classList.remove("has");return}
-  el.classList.add("has");const now=Date.now()/1000,age=Math.round((now-TERM.updated)/60),dage=TERM.data_t?Math.round((now-TERM.data_t)/60):null;
+  const el=document.getElementById("term");if(!TERM){el.classList.add("has");document.getElementById("ttabs").innerHTML="";document.getElementById("tage").textContent="нет данных";
+    document.getElementById("tstat").innerHTML='<div class="w">Консоль появится, когда на главном телефоне запущена версия 84+ и вы вошли своим кодом владельца. Обычно это 2–3 минуты после запуска.</div>';document.getElementById("tlog").innerHTML="";return}
+  el.classList.add("has");const now=Date.now()/1000,ph=TERM.phones||{},ids=["main",...Object.keys(ph).sort()];
+  if(!ids.includes(TSEL))TSEL="main";
+  const P=TSEL==="main"?{ver:TERM.ver,role:TERM.role,t:TERM.updated,lines:TERM.lines,model:TERM.model,bks:null,paused:false}:ph[TSEL];
+  const age=Math.round((now-(P.t||0))/60),dage=TERM.data_t?Math.round((now-TERM.data_t)/60):null;
+  document.getElementById("ttabs").innerHTML=ids.map(i=>{const p=i==="main"?null:ph[i],old=p&&(now-(p.t||0))>600;
+    return `<button class="tt${i===TSEL?" on":""}${old?" old":""}" data-ph="${esc(i)}">${i==="main"?"главный":esc(i)}${old?" ⚠":""}</button>`}).join("");
+  document.querySelectorAll("#ttabs .tt").forEach(b=>b.onclick=()=>{TSEL=b.dataset.ph;renderTerm()});
   document.getElementById("tage").textContent=age<1?"сейчас":age+" мин назад";
-  document.getElementById("tstat").innerHTML=`<div>версия <b>${TERM.ver}</b> · роль <b>${esc(TERM.role)}</b></div><div>вилок: денежных <b>${TERM.cash}</b>, фрибетных <b>${TERM.fb}</b>${TERM.stale?`, без проверки <b>${TERM.stale}</b>`:""}</div><div>${esc(TERM.info||"")}</div>`+(dage!==null?`<div>данные: <b>${dage}</b> мин назад</div>`:"")+(TERM.fails?`<div class="e">ошибок публикации подряд: ${TERM.fails}</div>`:"");
-  const cls=l=>/ошибк|error|traceback|не удалось|http [45]\d\d|блок|капч|exception|timeout|ssl/i.test(l)?"e":/пауза|устар|⚠|предупр|нет данных|без проверки/i.test(l)?"w":/сайт:|вилок|найден|матч/i.test(l)?"g":"";
-  const box=document.getElementById("tlog"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
-  box.innerHTML=TERM.lines.map(l=>`<div class="${cls(l)}">${esc(l)}</div>`).join("");if(bottom)box.scrollTop=box.scrollHeight}
+  let st=`<div>версия <b>${P.ver}</b> · ${esc(P.model||"")}</div>`;
+  if(TSEL==="main")st+=`<div>вилок: денежных <b>${TERM.cash}</b>, фрибетных <b>${TERM.fb}</b>${TERM.stale?`, без проверки <b>${TERM.stale}</b>`:""}</div><div>${esc(TERM.info||"")}</div>`+(dage!==null?`<div>данные: <b>${dage}</b> мин назад</div>`:"")+(TERM.fails?`<div class="e">ошибок публикации подряд: ${TERM.fails}</div>`:"");
+  else st+=`<div>БК: <b>${esc((P.bks||[]).map(b=>(DATA&&DATA.bk&&DATA.bk[b])||b).join(", ")||"не назначены")}</b>${P.paused?' · <span class="w">пауза</span>':""}</div>`+(age>10?`<div class="e">нет связи ${age} мин — телефон выключен, бот остановлен или нет интернета</div>`:"");
+  document.getElementById("tstat").innerHTML=st;
+  const cls=l=>/ошибк|error|traceback|не удалось|http [45]\d\d|блок|капч|exception|timeout|ssl|недоступн/i.test(l)?"e":/пауза|устар|⚠|предупр|нет данных|без проверки/i.test(l)?"w":/сайт:|вилок|найден|матч|опубликовано|получены/i.test(l)?"g":"";
+  const box=document.getElementById("tlog"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<40||box.dataset.ph!==TSEL;
+  box.dataset.ph=TSEL;box.innerHTML=(P.lines||[]).map(l=>`<div class="${cls(l)}">${esc(l)}</div>`).join("");if(bottom)box.scrollTop=box.scrollHeight}
 document.getElementById("termopen").onclick=e=>{e.preventDefault();const el=document.getElementById("term");
   if(!TERM){toast("Консоль видна только владельцу (код из Telegram-аккаунта админа) и после обновления бота до v83");return}
   el.classList.toggle("show");renderTerm()};
 setInterval(()=>{if(!document.hidden)loadTerm()},60000);
+
+const BKURL={fonbet:"https://www.fon.bet",winline:"https://winline.ru",betcity:"https://betcity.ru",olimp:"https://www.olimp.bet",leon:"https://leon.ru",ligastavok:"https://www.ligastavok.ru",betboom:"https://betboom.ru",marathon:"https://www.marathonbet.ru",onewin:"https://1win.com",polymarket:"https://polymarket.com"};
+function selArb(){return SEL&&(arbOf(SEL)||SELA)}
+function cst(a){
+  let s=CALC[a.id];if(s)return s;
+  const amt=amounts[a.id]||(a.mode==="freebet"?a.base||1000:1000);
+  return CALC[a.id]=a.mode==="freebet"?{fbOn:true,fb:0,F:Math.round(amt),anchor:null,val:0,ko:{},lim:{}}:{fbOn:false,fb:0,F:2500,anchor:0,val:Math.round(amt),ko:{},lim:{}}}
+function compute(a,st){
+  const n=a.bets.length,k=a.bets.map((b,i)=>st.ko[i]>0?st.ko[i]:b.k),fb=st.fbOn?st.fb:-1;let s;
+  if(fb>=0){const F=st.F>0?st.F:0,tt=F*(k[fb]-1);s=k.map((kk,j)=>j===fb?F:tt/kk);
+    if(st.anchor!==null&&st.anchor!==fb&&st.val>0&&s[st.anchor]>0){const f=st.val/s[st.anchor];s=s.map((x,j)=>j===fb?x:x*f)}}
+  else{const inv=k.reduce((x,y)=>x+1/y,0),v=st.val>0?st.val:0;
+    s=st.anchor==="bank"?k.map(kk=>v/kk/inv):k.map(kk=>v*k[st.anchor]/kk)}
+  let f=1;s.forEach((x,j)=>{const L=st.lim[j];if(L>0&&x>L&&j!==fb)f=Math.min(f,L/x)});
+  if(f<1)s=s.map((x,j)=>j===fb?x:x*f);
+  s=s.map(x=>Math.round(x));
+  const cost=s.reduce((x,y,j)=>j===fb?x:x+y,0),nets=s.map((x,i)=>(i===fb?x*(k[i]-1):x*k[i])-cost);
+  return{k,s,fb,cost,nets,limited:f<1}}
+function renderSide(force){
+  const el=document.getElementById("side"),a=selArb();
+  if(!a){el.classList.remove("show");el.innerHTML="";return}
+  SELA=a;el.classList.add("show");
+  if(!force&&el.contains(document.activeElement)&&el.dataset.id===a.id){updOut();return}
+  const st=cst(a),nm=names(),d=new Date(a.start*1000);
+  const date=d.toLocaleDateString("ru-RU",{timeZone:MSK,day:"2-digit",month:"long",weekday:"short"});
+  const legs=a.bets.map((b,i)=>{const url=b.url||BKURL[b.bk],isfb=st.fbOn&&st.fb===i;
+    return `<div class="leg"><div><span class="lh">${esc(nm[b.bk]||b.bk)}</span> <span class="lo">${esc(b.o)}</span></div>
+    <div>${st.fbOn?`<button class="fbm${isfb?" on":""}" data-fbleg="${i}">🎁 фрибет</button>`:""}</div>
+    <div class="lf"><label>кф<input class="k" type="number" step="0.01" min="1" data-ko="${i}" value="${(st.ko[i]>0?st.ko[i]:b.k).toFixed(2)}"></label>
+    <label>${isfb?"фрибет":"ставка"}<input class="big" type="number" step="100" min="0" data-sk="${i}"></label>
+    <label>макс<input type="number" step="100" min="0" data-lim="${i}" placeholder="баланс" value="${st.lim[i]||""}"></label></div></div>`}).join("");
+  const links=a.bets.map(b=>{const u=b.url||BKURL[b.bk];return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${b.url?"матч":"открыть"}: ${esc(nm[b.bk]||b.bk)} ↗</a>`:""}).join("");
+  el.dataset.id=a.id;
+  el.innerHTML=`<div class="sh"><div class="sev" data-copy="${esc(a.home)} — ${esc(a.away)}" title="Нажмите, чтобы скопировать">${esc(a.home)} — ${esc(a.away)}</div><button class="x" data-close aria-label="Закрыть">✕</button></div>
+  <div class="sm">${esc(a.league||"")} // ${esc(a.sport||"")}</div><div class="sm"><b>${esc(date)}, ${when(a.start)}</b> · вилка <b>${a.pct.toFixed(2)}%</b></div>
+  ${a.stale?`<div class="sm" style="color:var(--bad)">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин</div>`:""}
+  <div class="sec"><div class="lk">${links}<button data-copy="${esc(a.home)} — ${esc(a.away)}">скопировать матч</button></div></div>
+  <div class="sec">${a.mode==="cash"?`<div class="seg"><button data-mode="cash" class="${st.fbOn?"":"on"}">Деньги</button><button data-mode="fb" class="${st.fbOn?"on":""}">Фрибет на одну сторону</button></div>`:`<div class="sm" style="padding:0">Фрибетная вилка: фрибет на первой ставке</div>`}</div>
+  <div class="sec">${legs}${st.fbOn?"":`<div class="lf" style="margin-top:6px"><label>общий банк<input class="big" type="number" step="100" min="0" data-bank></label></div>`}</div>
+  <div class="sec" id="sout"></div>`;
+  updOut()}
+function updOut(){
+  const a=selArb(),el=document.getElementById("side");if(!a||el.dataset.id!==a.id)return;
+  const st=cst(a),r=compute(a,st),act=document.activeElement;
+  el.querySelectorAll("[data-sk]").forEach(i=>{if(i!==act)i.value=r.s[+i.dataset.sk]||""});
+  const bk=el.querySelector("[data-bank]");if(bk&&bk!==act)bk.value=r.cost||"";
+  const nm=names(),mn=Math.min(...r.nets),mx=Math.max(...r.nets),base=r.fb>=0?r.s[r.fb]:r.cost,cls=v=>v>=0?"pos":"neg";
+  document.getElementById("sout").innerHTML=`<div class="sum">Вложить деньгами: ${money(r.cost)}</div>`+
+   r.nets.map((v,i)=>`<div class="net"><span>если ${esc(a.bets[i].o)} (${esc(nm[a.bets[i].bk]||a.bets[i].bk)})</span><b class="${cls(v)}">${v>=0?"+":""}${money(v)}</b></div>`).join("")+
+   `<div class="net sum"><span>Итого</span><b class="${cls(mn)}">${mn===mx?(mn>=0?"+":"")+money(mn):(mn>=0?"+":"")+money(mn)+" … "+(mx>=0?"+":"")+money(mx)}</b></div>`+
+   (base>0?`<div class="net"><span>${r.fb>=0?"конверсия фрибета":"доходность"}</span><b class="${cls(mn)}">${(mn/base*100).toFixed(1)}%</b></div>`:"")+
+   (r.limited?`<div class="warn2">ставки уменьшены по лимиту БК — прибыль меньше расчётной</div>`:"")+
+   (mn<0?`<div class="warn2">⚠ при одном из исходов будет убыток</div>`:"")}
+document.getElementById("side").addEventListener("input",e=>{
+  const a=selArb();if(!a)return;const st=cst(a),t=e.target,v=parseFloat(t.value),j=+(t.dataset.sk??t.dataset.ko??t.dataset.lim??-1);
+  if(t.dataset.sk!==undefined){if(st.fbOn&&st.fb===j){st.F=v>0?v:0;st.anchor=null}else{st.anchor=j;st.val=v>0?v:0}}
+  else if(t.dataset.ko!==undefined){if(v>=1)st.ko[j]=v;else delete st.ko[j]}
+  else if(t.dataset.lim!==undefined){if(v>0)st.lim[j]=v;else delete st.lim[j]}
+  else if(t.dataset.bank!==undefined){st.anchor="bank";st.val=v>0?v:0}
+  updOut()});
+document.getElementById("side").addEventListener("click",async e=>{
+  const a=selArb();if(!a)return;const st=cst(a),t=e.target.closest("button");if(!t)return;
+  if(t.dataset.close!==undefined){SEL=null;renderSide();render();return}
+  if(t.dataset.copy!==undefined){toast(await copyText(t.dataset.copy)?"Скопировано: "+t.dataset.copy:"Не удалось скопировать");return}
+  if(t.dataset.mode==="fb"){st.fbOn=true;st.anchor=null;st.fb=Math.min(st.fb,a.bets.length-1);renderSide(true)}
+  else if(t.dataset.mode==="cash"){st.fbOn=false;st.anchor=0;st.val=Math.round(amounts[a.id]||1000);renderSide(true)}
+  else if(t.dataset.fbleg!==undefined){st.fb=+t.dataset.fbleg;st.anchor=null;renderSide(true)}});
+document.addEventListener("click",e=>{
+  const c=e.target.closest&&e.target.closest("#list .card,#pins .card");if(!c||e.target.closest("button,input,a,select,.ev"))return;
+  const id=c.dataset.id;SEL=SEL===id?null:id;if(SEL)SELA=arbOf(id);renderSide(true);
+  document.querySelectorAll(".card").forEach(x=>x.classList.toggle("sel",x.dataset.id===SEL))});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 load();setInterval(load,POLL);setInterval(()=>DATA&&render(),30000);
 </script>
