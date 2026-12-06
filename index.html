@@ -260,7 +260,7 @@ function calc(a,amount){
   if(a.mode==="cash"){const pay=amount*st[0].k;const rows=st.map(b=>pay/b.k);const tot=rows.reduce((x,y)=>x+y,0);return{rows,profit:pay-tot,pct:(pay-tot)/tot*100}}
   const t=amount*(st[0].k-1);const rows=[amount,...st.slice(1).map(b=>t/b.k)];const hedge=rows.slice(1).reduce((x,y)=>x+y,0);
   return{rows,profit:t-hedge,pct:(t-hedge)/amount*100}}
-let SEL=null,SELA=null,CALC={};
+let SEL=null,SELA=null,CALC={},SHOWN=60,LASTSIG="";
 let PIN={};try{PIN=JSON.parse(localStorage.getItem("arbpin")||"{}")||{}}catch(e){}
 function savePin(){try{localStorage.setItem("arbpin",JSON.stringify(PIN))}catch(e){}}
 const PIN_GONE=3600;
@@ -314,12 +314,15 @@ function render(){
   document.getElementById("pedit").onclick=()=>{const r=prompt("Пороги через запятую (можно минусовые). Пусто — по умолчанию:",PRESET[mode].join(", "));if(r===null)return;
     const v=r.split(/[;, ]+/).map(x=>parseFloat(x.replace(",","."))).filter(x=>isFinite(x)).sort((a,b)=>a-b);PRESET[mode]=v.length?v:PRESET0[mode].slice();
     try{localStorage.setItem("arbpre",JSON.stringify(PRESET))}catch(e){}render()};
-  document.querySelectorAll("#pp .chip[data-p]").forEach(b=>b.onclick=()=>{minp[mode]=parseFloat(b.dataset.p);save();render()});
+  document.querySelectorAll("#pp .chip[data-p]").forEach(b=>b.onclick=()=>{SHOWN=60;minp[mode]=parseFloat(b.dataset.p);save();render()});
   let list=all.filter(a=>!PIN[a.id]&&a.start>now&&a.pct>=mp&&(!xp||a.pct<=xp)&&(!bk1.size||bk1.has(a.bets[0].bk))&&(!bk2.size||(a.bets[1]&&bk2.has(a.bets[1].bk)))&&(!today||dayKey(a.start)===tk));
   const s=document.getElementById("sort").value;
   list.sort(s==="pct"?(x,y)=>y.pct-x.pct:(x,y)=>x.start-y.start||y.pct-x.pct);
   document.getElementById("count").textContent=`Найдено: ${list.length}`;
-  document.getElementById("list").innerHTML=list.length?list.map(a=>card(a)).join(""):'<div class="empty">Подходящих вилок сейчас нет</div>';
+  const shown=list.slice(0,SHOWN),sig=mode+"|"+SHOWN+"|"+SEL+"|"+shown.map(a=>a.id+":"+a.pct+":"+(a.stale||0)+":"+a.bets.map(b=>b.k).join(",")).join(";");
+  if(sig!==LASTSIG){LASTSIG=sig;
+    document.getElementById("list").innerHTML=list.length?shown.map(a=>card(a)).join("")+(list.length>SHOWN?`<button class="chip" id="more" type="button" style="width:100%;padding:12px;margin:8px 0">Показать ещё (${Math.min(60,list.length-SHOWN)} из ${list.length-SHOWN})</button>`:""):'<div class="empty">Подходящих вилок сейчас нет</div>';
+    const mb=document.getElementById("more");if(mb)mb.onclick=()=>{SHOWN+=60;render()}}
   renderPins();renderSide();
   document.querySelectorAll("[data-amt]").forEach(inp=>inp.oninput=()=>{
     const a=arbOf(inp.dataset.amt);const v=parseFloat(inp.value);if(!a||!(v>0))return;
@@ -330,7 +333,7 @@ function render(){
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pin]");if(!b)return;
   const id=b.dataset.pin;if(PIN[id])delete PIN[id];else{const a=arbOf(id);if(a)PIN[id]={a,saved:Date.now()/1000,seen:Date.now()/1000}}
   savePin();render()});
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{mode=t.dataset.m;bk1.clear();bk2.clear();save();render()});
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{SHOWN=60;mode=t.dataset.m;bk1.clear();bk2.clear();save();render()});
 document.getElementById("today").onclick=()=>{today=!today;save();render()};
 document.getElementById("minp").onchange=()=>{{const v=parseFloat(document.getElementById("minp").value.replace(",","."));minp[mode]=isFinite(v)?v:ANY}save();render()};
 document.getElementById("maxp").onchange=()=>{maxp[mode]=parseFloat(document.getElementById("maxp").value)||0;save();render()};
