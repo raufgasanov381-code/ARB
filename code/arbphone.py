@@ -27,6 +27,7 @@ import shutil
 import socket
 import subprocess
 import ssl
+import itertools
 import re
 import struct
 import sys
@@ -76,6 +77,15 @@ DEFAULTS = {
     "web_min_cash": -15.0,      # сайт: нижняя граница денежных вилок (минусовые), % — дальше фильтр на самой странице
     "web_min_conv": 10.0,       # сайт: нижняя граница конверсии фрибета, % (не зависит от min_conv для Telegram)
     "web_max_cash": 1500,       # сайт: сколько денежных вилок максимум
+    "express_on": True,         # искать экспресс-вилки (вкладка «Экспрессы» на сайте)
+    "express_legs": 3,          # максимум событий в экспрессе (2–3)
+    "express_boost": {},        # бонус БК на экспресс, % к коэффициенту: {"fonbet": 10}; можно задавать на сайте
+    "express_min_hedge": 1.7,   # минимальный коэффициент противоположной одиночной ставки
+    "express_min_leg": 1.15,    # минимальный коэффициент одной ноги экспресса
+    "express_pool": 40,         # сколько лучших матчей перебирать для вилок из всех комбинаций экспрессов
+    "express_per_bk": 15, "express_max_items": 300, "express_max_pct": 60,
+    "express_min_pct": -10.0,   # денежные экспрессы: показывать с результатом не ниже этого % от максимального банка (минусовые тоже; 0 — только плюсовые)
+    "express_gap_min": 30,      # минимум минут между окончанием предыдущего матча цепочки и началом следующего
     "web_keep": 14400,           # сколько секунд вилка без проверки (нет данных её БК) остаётся на сайте, сек
     "betcity_mode": "burst",    # burst: качаем подряд, при блокировке ждём betcity_block_wait и продолжаем; drip: равномерно по запросу в минуту
     "betcity_block_wait": 660,  # сколько ждать после блокировки в режиме burst, сек (блок длится ~10 минут)
@@ -3695,16 +3705,17 @@ def settings_apply(cfg, data, src):
     newc = _bk_odds_clean((data or {}).get("bk_odds_cash"))
     days = _days_clean((data or {}).get("horizon_days"))
     same_days = (not days) or cfg.get("horizon_hours") == days * 24
-    if new == (cfg.get("bk_odds") or {}) and newc == (cfg.get("bk_odds_cash") or {}) and same_days:
+    boost = {str(k): float(v) for k, v in ((data or {}).get("express_boost") or {}).items() if isinstance(v, (int, float)) and 0 <= v <= 100}
+    if new == (cfg.get("bk_odds") or {}) and newc == (cfg.get("bk_odds_cash") or {}) and same_days and boost == (cfg.get("express_boost") or {}):
         return False
-    cfg["bk_odds"], cfg["bk_odds_cash"] = new, newc
+    cfg["bk_odds"], cfg["bk_odds_cash"], cfg["express_boost"] = new, newc, boost
     if days:
         cfg["horizon_hours"] = days * 24
         cfg["betcity_hours"] = 24 if days <= 1 else 48 if days == 2 else 72    # Бетсити отдаёт счётчики только на 24/48/72 ч
     log("настройки парсера (%s): коэффициенты: %s; горизонт: %s" % (src, settings_txt(cfg), ("%d дн." % days) if days else "как в config"))
     try:
         with open(_settings_file(), "w", encoding="utf-8") as fh:
-            json.dump({"bk_odds": new, "bk_odds_cash": newc, "horizon_days": days}, fh, ensure_ascii=False)
+            json.dump({"bk_odds": new, "bk_odds_cash": newc, "horizon_days": days, "express_boost": boost}, fh, ensure_ascii=False)
     except OSError:
         pass
     return True
@@ -3994,6 +4005,220 @@ def find_arbs(groups, cfg):
                     _build(base, {d: [(v[d], bk) for bk, v in dcs.items()],
                                   single: [(v[single], bk) for bk, v in x12.items()]}, cfg, res)
     return sorted(res, key=lambda r: r["pct"], reverse=True)
+
+
+SPORT_DUR_MIN = {"football": 115, "basketball": 140, "hockey": 150, "tennis": 180, "volleyball": 130, "tabletennis": 60,
+                 "baseball": 200, "handball": 80, "cybersport": 100, "esports": 100}
+
+
+def _express_chain(K, ws):
+    """Экспресс с коэффициентом K + цепочка одиночных ставок против каждой ноги (по порядку матчей, каждая следующая — только если
+    предыдущая проиграла). Ставка экспресса = 1. Si = (1 + S1..S(i-1) + P) / (wi - 1); при выигрыше экспресса: K - 1 - ΣS = P.
+    Возвращает (P, [S1..Sn]) — одинаковая чистая прибыль при любом исходе, в долях от ставки на экспресс."""
+    sa = sb = 0.0
+    A, B = [], []
+    for w in ws:
+        d = w - 1.0
+        if d <= 0:
+            return None
+        A.append((1.0 + sa) / d)
+        B.append((1.0 + sb) / d)
+        sa += A[-1]
+        sb += B[-1]
+    P = (K - 1.0 - sa) / (1.0 + sb)
+    return P, [a + b * P for a, b in zip(A, B)]
+
+
+def find_express(groups, cfg):
+    """Экспресс-вилки (для сайта). Экспресс из 2–3 событий в одной БК (коэффициент = произведение, плюс бонус БК на экспресс)
+    против одиночных ставок на ПРОТИВОПОЛОЖНЫЙ исход каждого события в других БК.
+    Деньги — схема с перекрытием: одиночные ставятся по очереди в порядке матчей (следующая — только если предыдущая проиграла и
+    матч закончился), каждая перекрывает экспресс и все прошлые ставки; прибыль одинакова при любом исходе. Показываем и минусовые (порог express_min_pct), на сайте их можно отфильтровать.
+    Фрибет на экспрессе: ставки ∝ 1/коэффициент, конверсия F·(K−1)·(1−Σ1/w)."""
+    if not cfg.get("express_on", True):
+        return []
+    now = time.time()
+    boost = cfg.get("express_boost") or {}
+    min_w, min_v = float(cfg.get("express_min_hedge", 1.7)), float(cfg.get("express_min_leg", 1.15))
+    nmax = max(2, min(3, int(cfg.get("express_legs", 3))))
+    gap = float(cfg.get("express_gap_min", 30)) * 60.0
+    pool = collections.defaultdict(list)
+    for g in groups:
+        f, mk = g["f"], g["mk"]
+        if f["start"] <= now + 300 or len(mk) < 2:
+            continue
+        keys = set()
+        for m in mk.values():
+            keys.update(k for k in m if k != "DC")
+        for key in keys:
+            if not _half_line(key) or f.get("sk", "football") == "football" and _hcp_abs(key) > cfg["max_hcp_line"]:
+                continue
+            have = {bk: m[key] for bk, m in mk.items() if key in m and len(m[key]) == 2}
+            if len(have) < 2:
+                continue
+            outs = sorted(next(iter(have.values())))
+            have = {bk: d for bk, d in have.items() if sorted(d) == outs}
+            for x, dx in have.items():
+                for a, b in ((outs[0], outs[1]), (outs[1], outs[0])):
+                    oth = [(d[b], y) for y, d in have.items() if y != x]
+                    if not oth:
+                        continue
+                    w, y = max(oth)
+                    v = dx[a]
+                    if w < min_w or v < min_v or 1.0 / v + 1.0 / w < 0.85:         # слишком выгодное «одиночное» — скорее ошибка данных
+                        continue
+                    pool[x].append({"f": f, "key": key, "a": a, "b": b, "v": v, "w": w, "y": y})
+
+    def _dur(l):
+        return SPORT_DUR_MIN.get(l["f"].get("sk", "football"), 150) * 60.0
+
+    out = []
+    for x, legs in pool.items():
+        bst = 1.0 + float(boost.get(x, 0) or 0) / 100.0
+        cand = {"cash": sorted(legs, key=lambda l: 1.0 / l["v"] + 1.0 / l["w"]), "freebet": sorted(legs, key=lambda l: -l["w"])}
+        res = {"cash": [], "freebet": []}
+        for mode, lg in cand.items():
+            for n, top in ((2, 50), (3, 25)):
+                if n > nmax:
+                    continue
+                for combo in itertools.combinations(lg[:top], n):
+                    if len({l["f"]["id"] for l in combo}) < n:
+                        continue
+                    K = bst
+                    inv_h = 0.0
+                    for l in combo:
+                        K *= l["v"]
+                        inv_h += 1.0 / l["w"]
+                    if mode == "cash":
+                        combo = tuple(sorted(combo, key=lambda l: l["f"]["start"]))
+                        if any(combo[i]["f"]["start"] + _dur(combo[i]) + gap > combo[i + 1]["f"]["start"] for i in range(n - 1)):
+                            continue
+                        ch = _express_chain(K, [l["w"] for l in combo])
+                        if ch is None or min(ch[1]) <= 0:
+                            continue
+                        res[mode].append((ch[0] / (1.0 + sum(ch[1])) * 100.0, combo, K, ch))
+                    else:
+                        res[mode].append(((K - 1.0) * (1.0 - inv_h) * 100.0, combo, K, None))
+        for mode, lst in res.items():
+            lst.sort(key=lambda r: -r[0])
+            for pct, combo, K, ch in lst[:int(cfg.get("express_per_bk", 15))]:
+                lo = float(cfg.get("express_min_pct", -10.0)) if mode == "cash" else cfg.get("web_min_conv", 10.0)
+                if pct < lo or pct > float(cfg.get("express_max_pct", 60)):
+                    continue
+                F = cfg["freebet_size"] or 1000.0
+                labs = [(l, _html.unescape(_bet_label({"event": l["f"], "key": l["key"]}, l["a"])),
+                         _html.unescape(_bet_label({"event": l["f"], "key": l["key"]}, l["b"]))) for l in combo]
+                bets = [{"bk": x, "o": "Экспресс: " + "; ".join("%s — %s (%s)" % (l["f"]["home"], l["f"]["away"], la) for l, la, _ in labs), "k": round(K, 3)}]
+                bets += [{"bk": l["y"], "o": "%s — %s: %s" % (l["f"]["home"], l["f"]["away"], lb), "k": round(l["w"], 3)} for l, _, lb in labs]
+                ident = "|".join([mode, x] + ["%s:%s:%s" % (l["f"]["id"], l["key"], l["a"]) for l in combo])
+                ex = {"boost": round((bst - 1) * 100, 1), "legs": [{"h": l["f"]["home"], "a": l["f"]["away"], "start": int(l["f"]["start"]),
+                                                                   "league": l["f"].get("league") or "", "o": la, "k": round(l["v"], 3),
+                                                                   "end": int(l["f"]["start"] + _dur(l))} for l, la, _ in labs]}
+                if ch:
+                    ex["chain"] = {"p": round(ch[0], 5), "r": [round(r, 5) for r in ch[1]]}
+                out.append({"id": "ex" + hashlib.md5(ident.encode()).hexdigest()[:9], "mode": mode, "pct": round(pct, 2),
+                            "start": int(min(l["f"]["start"] for l in combo)), "home": "Экспресс ×%d" % len(combo),
+                            "away": " + ".join("%s — %s" % (l["f"]["home"], l["f"]["away"]) for l in combo), "sport": "Экспресс", "league": "",
+                            "fb_bk": x if mode == "freebet" else "", "base": F if mode == "freebet" else 0, "bets": bets, "ex": ex})
+    out.sort(key=lambda r: -r["pct"])
+    return out[:int(cfg.get("express_max_items", 300))]
+
+
+def _half_line(key):
+    """Линия вида X.5 (без возврата ставки). Рынки без числа (BTTS и т.п.) допускаются."""
+    m = re.search(r":(-?\d+(?:\.\d+)?)(?::|$)", key)
+    if not m:
+        return True
+    v = abs(float(m.group(1)))
+    return abs(v * 2 - round(v * 2)) < 1e-9 and int(round(v * 2)) % 2 == 1
+
+
+def find_express4(groups, cfg):
+    """Вилка из экспрессов: 2–3 матча, ставятся ВСЕ комбинации исходов (4 или 8 экспрессов), каждая — в той БК, где её коэффициент
+    (произведение коэффициентов ног × бонус БК) выше. Маржа вилок перемножается, поэтому процент выше, чем у одиночных.
+    Деньги: прибыль = 1/Σ(1/K) − 1. Фрибет на одну комбинацию: F·(K−1)·(1 − Σ_{остальные} 1/K)."""
+    if not cfg.get("express_on", True):
+        return []
+    now = time.time()
+    boost = cfg.get("express_boost") or {}
+    nmax = max(2, min(3, int(cfg.get("express_legs", 3))))
+    srcs = []
+    for g in groups:
+        f, mk = g["f"], g["mk"]
+        if f["start"] <= now + 300 or len(mk) < 2:
+            continue
+        best = None
+        keys = set()
+        for m in mk.values():
+            keys.update(k for k in m if k != "DC")
+        for key in keys:
+            if not _half_line(key) or (f.get("sk", "football") == "football" and _hcp_abs(key) > cfg["max_hcp_line"]):
+                continue
+            have = {bk: m[key] for bk, m in mk.items() if key in m and len(m[key]) == 2}
+            if len(have) < 2:
+                continue
+            outs = sorted(next(iter(have.values())))
+            have = {bk: d for bk, d in have.items() if sorted(d) == outs}
+            if len(have) < 2:
+                continue
+            inv = sum(1.0 / max(d[o] for d in have.values()) for o in outs)
+            if inv < 0.85 or inv > 1.04:
+                continue
+            if best is None or inv < best[0]:
+                best = (inv, f, key, outs, have)
+        if best:
+            srcs.append(best)
+    srcs.sort(key=lambda r: r[0])
+    out = []
+    F = cfg["freebet_size"] or 1000.0
+    lo_c, lo_f = cfg.get("web_min_cash", -15.0), cfg.get("web_min_conv", 10.0)
+    for n, top in ((2, int(cfg.get("express_pool", 40))), (3, 22)):
+        if n > nmax:
+            continue
+        for combo in itertools.combinations(srcs[:top], n):
+            if len({c[1]["id"] for c in combo}) < n:
+                continue
+            rows = []
+            for outs_t in itertools.product(*[c[3] for c in combo]):
+                bestk = None
+                for x in set.intersection(*[set(c[4]) for c in combo]):
+                    K = (1.0 + float(boost.get(x, 0) or 0) / 100.0)
+                    for c, o in zip(combo, outs_t):
+                        K *= c[4][x][o]
+                    if bestk is None or K > bestk[0]:
+                        bestk = (K, x)
+                if bestk is None:
+                    rows = None
+                    break
+                rows.append((bestk[0], bestk[1], outs_t))
+            if not rows or len({r[1] for r in rows}) < 2:
+                continue
+            invs = [1.0 / r[0] for r in rows]
+            tot = sum(invs)
+            cash = (1.0 / tot - 1.0) * 100.0
+            fbs = [((r[0] - 1.0) * (1.0 - (tot - 1.0 / r[0])) * 100.0, i) for i, r in enumerate(rows)]
+            conv, ci = max(fbs)
+
+            def label(r):
+                parts = []
+                for c, o in zip(combo, r[2]):
+                    parts.append("%s — %s: %s" % (c[1]["home"], c[1]["away"], _html.unescape(_bet_label({"event": c[1], "key": c[2]}, o))))
+                return {"bk": r[1], "o": "Экспресс: " + "; ".join(parts), "k": round(r[0], 3)}
+
+            ident = "|".join("%s:%s" % (c[1]["id"], c[2]) for c in combo)
+            legs = [{"h": c[1]["home"], "a": c[1]["away"], "start": int(c[1]["start"]), "league": c[1].get("league") or "", "o": "", "k": 0} for c in combo]
+            base = {"start": int(min(c[1]["start"] for c in combo)), "home": "Экспресс-вилка ×%d" % n,
+                    "away": " + ".join("%s — %s" % (c[1]["home"], c[1]["away"]) for c in combo), "sport": "Экспресс", "league": "",
+                    "ex": {"boost": 0, "legs": legs, "all": True}}
+            if lo_c <= cash <= float(cfg.get("express_max_pct", 60)):
+                out.append(dict(base, id="eq" + hashlib.md5(("c|" + ident).encode()).hexdigest()[:9], mode="cash", pct=round(cash, 2),
+                                fb_bk="", base=0, bets=[label(r) for r in rows]))
+            if lo_f <= conv <= float(cfg.get("express_max_pct", 60)) * 3:
+                order = [rows[ci]] + [r for i, r in enumerate(rows) if i != ci]
+                out.append(dict(base, id="eq" + hashlib.md5(("f|" + ident).encode()).hexdigest()[:9], mode="freebet", pct=round(conv, 2),
+                                fb_bk=rows[ci][1], base=F, bets=[label(r) for r in order]))
+    out.sort(key=lambda r: -r["pct"])
+    return out[:int(cfg.get("express_max_items", 300))]
 
 
 def sort_key(a):
@@ -5436,6 +5661,12 @@ def run_cycle(cfg, args, sent):
             log("подписки:", type(e).__name__, e)
     if cfg.get("web_repo") and not offline:
         _pl = web_payload([a for a in cands if web_ok(a, cfg)], cfg, now, t_data, info)
+        try:
+            _ex = find_express(list(groups.values()), cfg) + find_express4(list(groups.values()), cfg)
+            _pl["arbs"] = sorted(_pl["arbs"] + _ex, key=lambda x: (x["start"], -x["pct"]))
+            log("экспресс-вилок: %d" % len(_ex))
+        except Exception as e:
+            log("экспресс-вилки: %s: %s" % (type(e).__name__, e))
         _present = {b for b, lst in (("fonbet", fon), ("winline", win), ("betboom", bb), ("betcity", bc), ("leon", lo), ("ligastavok", ls), ("olimp", ol),
                                      ("polymarket", pm), ("onewin", ow), ("marathon", ma)) if lst}
         web_publish(cfg, web_sticky(cfg, _pl, _present, now))
@@ -6024,7 +6255,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 86
+VERSION = 89
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
