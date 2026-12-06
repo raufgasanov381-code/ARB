@@ -85,14 +85,6 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 .foot{margin-top:18px;font:400 11px var(--mono);color:var(--mut);text-transform:uppercase}
 .foot a{color:var(--mut)}
 
-#term{display:none;background:#050505;border:1px solid var(--line);font:400 11px/1.45 var(--mono);color:#cfd3c7}
-#term .th{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--lime);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}
-#term .tt-row{display:flex;gap:4px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid var(--line)}#term .tt{background:transparent;border:1px solid var(--line);color:var(--mut);font:400 11px var(--mono);padding:3px 8px;cursor:pointer;text-transform:uppercase}#term .tt.on{background:var(--lime);color:var(--limeink);border-color:var(--lime)}#term .tt.old{color:var(--warn)}
-#term .ts{padding:8px 10px;border-bottom:1px solid var(--line);color:var(--mut);display:grid;gap:2px}
-#term .ts b{color:var(--ink);font-weight:700}
-#term .tl{padding:8px 10px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-#term .tl div{padding:1px 0}#term .e{color:var(--bad)}#term .w{color:var(--warn)}#term .g{color:var(--lime)}
-#term.show{display:block;margin:0 0 16px}#term.show .tl{max-height:260px}
 
 
 .card{cursor:pointer}.tn{margin:6px 0 0;padding:6px 8px;border:1px dashed var(--line);color:var(--mut);font:400 11px/1.4 var(--mono)}.tn b{color:var(--ink)}.card.sel{outline:1px solid var(--lime);outline-offset:-1px;background:#16190f}
@@ -139,6 +131,13 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 #chains .chb{background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:12px}#chains .cha{border:1px solid var(--lime);background:#1a2208;padding:10px;margin:8px 0}#chains .chw{border:1px solid var(--warn);padding:10px;margin:8px 0;color:var(--warn)}#chains .chd{border:1px solid var(--lime);padding:10px;margin:8px 0;color:var(--lime)}#chains .chb button{margin:6px 6px 0 0}#chains .net{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}#chains .net b{white-space:nowrap}#xv .ovb td b{font-weight:700}#xv .lf label{display:inline-block;margin:0 10px 6px 0}
 @media (max-width:560px){.bet{grid-template-columns:1fr auto auto}.bet .bk{grid-column:1/-1}.row .lab{min-width:100%}.filters::after{right:-6px}}
 
+#board{margin:0 0 12px}
+#board .bs{font:400 11px var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}#board .bs b{color:var(--lime)}#board .bs .x{color:var(--bad)}
+#board .brw{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:8px 10px;margin:0 0 6px;border:1px solid var(--line);border-left:3px solid var(--lime);background:#101010;cursor:pointer}
+#board .brw.bad{border-left-color:var(--warn);opacity:.7}
+#board .brw .bpc{font:700 22px var(--head);color:var(--lime);min-width:64px}#board .brw.bad .bpc{color:var(--warn)}
+#board .brw .bnm{font:700 13px/1.25 var(--mono);word-break:break-word;min-width:0}#board .brw .bnm small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:2px}
+#board .brw .bnm small.soon{color:var(--warn);font-weight:700}
 #pinbox{margin:0 0 16px}
 #pinbox .pbh{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 20px var(--head);text-transform:uppercase;margin:0 0 8px}
 #pinbox .pbe{display:none;color:var(--mut);font:400 12px/1.5 var(--mono);padding:6px 0}
@@ -217,7 +216,6 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
     <div class="row"><span class="lab" id="l2">2-я БК</span><span id="f2" class="row"></span></div>
     <div class="row"><span class="lab">Когда</span><button class="chip" id="today">Только сегодня</button><span class="meta" id="count"></span><button class="chip" id="admopen2" style="margin-left:auto">⚙ Настройки парсера</button><button class="chip" id="reset">Сбросить фильтры</button></div>
   </div>
-  <div id="term"><div class="th"><span>▌ консоль · termux</span><span id="tage"></span></div><div class="tt-row" id="ttabs"></div><div class="ts" id="tstat"></div><div class="tl" id="tlog"></div></div>
   <div id="ov" role="dialog" aria-label="Калькулятор перекрытия"><div class="ovb">
   <div class="sh"><div class="sev" style="cursor:default">Перекрытие</div><button class="x" id="ovx" type="button">✕</button></div>
   <div class="sm">Цепочка одиночных ставок: каждая следующая перекрывает все прошлые проигрыши и цель N1</div>
@@ -235,13 +233,14 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   <div class="sm" style="padding:8px 12px 12px">Как работает: 1) ставим экспресс (К = произведение коэффициентов ног × бонус). 2) На 1-м событии ставим S1 против ноги. Выиграла — экспресс мёртв, S1 покрыла его и прибыль. 3) Проиграла — идём ко 2-му событию и ставим S2, которая перекрывает экспресс + S1 + прибыль. И так далее. 4) Проиграли все одиночные — значит все ноги зашли и выигрывает экспресс. Формулы: Sᵢ = (E + ΣS₍ⱼ<ᵢ₎ + P) / (wᵢ − 1); P = (E·(K−1) − Σa) / (1 + Σb). События должны идти друг за другом (минимум 30 мин между концом одного и началом следующего). Банк растёт быстро — следите за лимитами БК.</div>
 </div></div>
   <aside id="side" aria-label="Калькулятор вилки"></aside>
-  <aside id="pinbox" class="empty" aria-label="Закреплённое"><div class="pbh"><span>📌 Закреплённое</span><button class="chip pbt" id="pbtog" type="button">свернуть</button></div>
-   <div class="pbe">Здесь будут закреплённые вилки (обычные, фрибетные, экспрессы) и ваши цепочки. Нажмите «📌 сохранить» в карточке вилки или «Зафиксировать цепочку» в калькуляторе.</div>
+  <aside id="pinbox" class="empty" aria-label="Закреплённое"><div class="pbh"><span>📌 Табло</span><button class="chip pbt" id="pbtog" type="button">свернуть</button></div>
+   <div id="board"></div>
+   <div class="pbe">Табло пустое. Здесь будут закреплённые вилки (обычные, фрибетные, экспрессы) и ваши цепочки. Нажмите «📌 сохранить» в карточке вилки или «Зафиксировать цепочку» в калькуляторе.</div>
    <div id="chains"></div><div id="pins"></div></aside>
   <button id="pbjump" type="button" style="display:none">📌</button>
   <div id="list"></div>
   <div class="toast" id="toast" role="status"></div>
-  <div class="foot"><a href="#" id="logout">Сменить код</a><span class="sep"> · </span><a href="#" id="termopen">Консоль</a><span class="sep"> · </span><a href="#" id="admopen">Настройки парсера</a></div>
+  <div class="foot"><a href="#" id="logout">Сменить код</a><span class="sep"> · </span><a href="#" id="admopen">Настройки парсера</a></div>
   <div id="adm" role="dialog" aria-label="Настройки парсера"><div class="box">
     <h3>Настройки парсера</h3>
     <div class="sm">Для администратора. Отдельно для фрибетных и денежных вилок: коэффициент ставки на каждой БК будет в заданных границах; пусто = без ограничения. Телефон подхватывает настройки за ~30 секунд и сразу пересчитывает вилки.</div>
@@ -318,7 +317,7 @@ async function tryCode(){
 document.getElementById("codeBtn").onclick=tryCode;
 document.getElementById("code").onkeydown=e=>{if(e.key==="Enter")tryCode()};
 document.getElementById("logout").onclick=e=>{e.preventDefault();setCode("");showLock("")};
-document.getElementById("logout2").onclick=()=>{setCode("");TERM=null;showLock("")};
+document.getElementById("logout2").onclick=()=>{setCode("");showLock("")};
 async function load(){
   if(!REPO){showApp();document.getElementById("list").innerHTML='<div class="msg">Не удалось определить репозиторий. Откройте страницу так: адрес/?repo=логин/репозиторий</div>';return}
   let raw;
@@ -339,7 +338,7 @@ async function load(){
       else showLock("Не удалось расшифровать данные ("+e.message+"). Обновите страницу.");
       return}
   }else DATA=raw;
-  showApp();render();adminUI();renderTerm();loadTerm()}
+  showApp();render();adminUI()}
 function names(){return DATA?DATA.bk:{}}
 function chips(id,set,list,cnt){
   const el=document.getElementById(id);
@@ -445,7 +444,19 @@ function pinSync(){const now=Date.now()/1000;let ch=false;
     if(p.a.start<now||now-(p.seen||p.saved||now)>PIN_GONE){delete PIN[id];ch=true}}
   if(ch)savePin()}
 function arbOf(id){return(DATA&&DATA.arbs.find(x=>x.id===id))||(PIN[id]&&PIN[id].a)}
+function leftT(t){const d=Math.round((t-Date.now()/1000)/60);if(d<=0)return"идёт";if(d<60)return d+" мин";if(d<1440)return Math.floor(d/60)+" ч "+(d%60)+" м";return Math.floor(d/1440)+" дн"}
+function renderBoard(){
+  const el=document.getElementById("board"),ids=Object.keys(PIN).sort((x,y)=>PIN[x].a.start-PIN[y].a.start),now=Date.now()/1000;
+  if(!ids.length){el.innerHTML="";return}
+  let ok=0;const rows=ids.map(id=>{const p=PIN[id],a=p.a,live=!!(DATA&&DATA.arbs.some(x=>x.id===id&&!x.stale));if(live)ok++;
+    const soon=a.start-now<600;
+    return `<div class="brw${live?"":" bad"}" data-go="${esc(id)}" role="button" tabindex="0" title="Нажмите, чтобы перейти к карточке"><div class="bpc">${a.pct.toFixed(1)}%</div><div class="bnm">${esc(a.home)} — ${esc(a.away)}<small>${esc(a.league)}${a.mode==="freebet"?" · фрибет":""}${live?"":" · ⚠ не найдена"}</small><small class="${soon?"soon":""}">${when(a.start)}</small></div></div>`}).join("");
+  el.innerHTML=`<div class="bs">закреплено <b>${ids.length}</b> · действуют <b>${ok}</b>${ids.length-ok?` · пропали <span class="x">${ids.length-ok}</span>`:""}</div>`+rows}
+document.getElementById("board").addEventListener("click",e=>{const r=e.target.closest(".brw");if(!r)return;
+  const c=[...document.querySelectorAll("#pins .card")].find(x=>x.dataset.id===r.dataset.go);if(c)c.scrollIntoView({behavior:"smooth",block:"center"})});
+document.getElementById("board").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".brw")){e.preventDefault();e.target.click()}});
 function renderPins(){
+  renderBoard();
   const el=document.getElementById("pins"),ids=Object.keys(PIN).sort((x,y)=>PIN[x].a.start-PIN[y].a.start),now=Date.now()/1000;
   el.innerHTML=ids.length?`<div class="hd2">📌 Сохранённые (${ids.length})</div><div class="sm2">Проверяются при каждом обновлении данных. Пропавшие остаются серыми ещё час, потом убираются; начавшиеся матчи убираются сразу.</div>`+ids.map(id=>{
     const p=PIN[id],live=DATA&&DATA.arbs.some(x=>x.id===id&&!x.stale),m=Math.round((now-(p.seen||now))/60);
@@ -589,7 +600,6 @@ for(const _id of["list","pins"])document.getElementById(_id).addEventListener("c
   toast(await copyText(el.dataset.copy)?"Скопировано: "+el.dataset.copy:"Не удалось скопировать")});
 for(const _id of["list","pins"])document.getElementById(_id).addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".ev[data-copy]")){e.preventDefault();e.target.click()}});
 
-let TERM=null;
 function admTok(){try{return localStorage.getItem("arbadm")||""}catch(e){return""}}
 async function repoJson(path){
   const url=`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BR}`,tok=admTok();let r;
@@ -598,42 +608,9 @@ async function repoJson(path){
   const st=r?r.status:0;
   try{const r2=await fetch(`https://raw.githubusercontent.com/${REPO}/${BR}/${path}?t=${Math.floor(Date.now()/60000)}`,{cache:"no-store"});if(r2.ok)return r2}catch(e){}
   return{ok:false,status:st}}
-let TERRM="",TNOKEY=false;
-function adminUI(){const on=!!TERM||!!admTok()||new URLSearchParams(location.search).has("admin");
-  for(const id of["admopen","admopen2","termopen"]){const e=document.getElementById(id);if(e)e.style.display=on?"":"none"}
+function adminUI(){const on=!!admTok()||new URLSearchParams(location.search).has("admin");
+  for(const id of["admopen","admopen2"]){const e=document.getElementById(id);if(e)e.style.display=on?"":"none"}
   document.querySelectorAll(".foot .sep").forEach(e=>e.style.display=on?"":"none")}
-async function loadTerm(){
-  try{const code=getCode();if(!code){TERRM="нет кода доступа — войдите на сайт своим кодом";renderTerm();return}
-    if(!REPO){TERRM="не определён репозиторий";renderTerm();return}
-    const r=await repoJson("console.json");
-    if(!r.ok){TERRM="console.json не получен (HTTP "+r.status+")"+(r.status===404?": бот ещё не создал файл — нужна версия 84+ и chat_id":"");renderTerm();return}
-    const raw=await r.json();
-    try{TERM=await openDoc(raw,code);TERRM=""}catch(e){TERM=null;TNOKEY=e.message==="nokey";TERRM=e.message==="nokey"?"ваш код не код владельца: консоль шифруется только кодом владельца (код из Telegram-аккаунта админа)":"не удалось расшифровать ("+e.message+")"}
-    renderTerm()}catch(e){TERRM="ошибка: "+(e&&e.message||e);renderTerm()}}
-let TSEL="main";
-function renderTerm(){
-  adminUI();const el=document.getElementById("term");if(!TERM){if(TNOKEY&&!admTok()){el.classList.remove("has","show");return}el.classList.add("has");document.getElementById("ttabs").innerHTML="";document.getElementById("tage").textContent="нет данных";
-    document.getElementById("tstat").innerHTML='<div class="w">Консоль недоступна: '+esc(TERRM||"загрузка…")+'</div>';document.getElementById("tlog").innerHTML="";return}
-  el.classList.add("has");const now=Date.now()/1000,ph=TERM.phones||{},ids=["main",...Object.keys(ph).sort()];
-  if(!ids.includes(TSEL))TSEL="main";
-  const P=TSEL==="main"?{ver:TERM.ver,role:TERM.role,t:TERM.updated,lines:TERM.lines,model:TERM.model,bks:null,paused:false}:ph[TSEL];
-  const age=Math.round((now-(P.t||0))/60),dage=TERM.data_t?Math.round((now-TERM.data_t)/60):null;
-  document.getElementById("ttabs").innerHTML=ids.map(i=>{const p=i==="main"?null:ph[i],old=p&&(now-(p.t||0))>600;
-    return `<button class="tt${i===TSEL?" on":""}${old?" old":""}" data-ph="${esc(i)}">${i==="main"?"главный":esc(i)}${old?" ⚠":""}</button>`}).join("");
-  document.querySelectorAll("#ttabs .tt").forEach(b=>b.onclick=()=>{TSEL=b.dataset.ph;renderTerm()});
-  document.getElementById("tage").textContent=age<1?"сейчас":age+" мин назад";
-  let st=`<div>версия <b>${P.ver}</b> · ${esc(P.model||"")}</div>`;
-  if(TSEL==="main")st+=`<div>вилок: денежных <b>${TERM.cash}</b>, фрибетных <b>${TERM.fb}</b>${TERM.stale?`, без проверки <b>${TERM.stale}</b>`:""}</div><div>${esc(TERM.info||"")}</div>`+(dage!==null?`<div>данные: <b>${dage}</b> мин назад</div>`:"")+(TERM.fails?`<div class="e">ошибок публикации подряд: ${TERM.fails}</div>`:"");
-  else st+=`<div>БК: <b>${esc((P.bks||[]).map(b=>(DATA&&DATA.bk&&DATA.bk[b])||b).join(", ")||"не назначены")}</b>${P.paused?' · <span class="w">пауза</span>':""}</div>`+(age>10?`<div class="e">нет связи ${age} мин — телефон выключен, бот остановлен или нет интернета</div>`:"");
-  document.getElementById("tstat").innerHTML=st;
-  const cls=l=>/ошибк|error|traceback|не удалось|http [45]\d\d|блок|капч|exception|timeout|ssl|недоступн/i.test(l)?"e":/пауза|устар|⚠|предупр|нет данных|без проверки/i.test(l)?"w":/сайт:|вилок|найден|матч|опубликовано|получены/i.test(l)?"g":"";
-  const box=document.getElementById("tlog"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<40||box.dataset.ph!==TSEL;
-  box.dataset.ph=TSEL;box.innerHTML=(P.lines||[]).map(l=>`<div class="${cls(l)}">${esc(l)}</div>`).join("");if(bottom)box.scrollTop=box.scrollHeight}
-document.getElementById("termopen").onclick=e=>{e.preventDefault();const el=document.getElementById("term");
-  if(!TERM){toast("Консоль видна только владельцу (код из Telegram-аккаунта админа) и после обновления бота до v83");return}
-  el.classList.toggle("show");renderTerm()};
-setInterval(()=>{if(!document.hidden)loadTerm()},admTok()?60000:180000);
-
 const BKURL={fonbet:"https://www.fon.bet",winline:"https://winline.ru",betcity:"https://betcity.ru",olimp:"https://www.olimp.bet",leon:"https://leon.ru",ligastavok:"https://www.ligastavok.ru",betboom:"https://betboom.ru",marathon:"https://www.marathonbet.ru",onewin:"https://1win.com",polymarket:"https://polymarket.com"};
 function selArb(){return SEL&&(arbOf(SEL)||SELA)}
 function cst(a){
