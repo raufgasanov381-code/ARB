@@ -137,6 +137,8 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
     <button class="tab on" data-m="cash">Денежные</button>
     <button class="tab" data-m="freebet">Фрибет</button>
     <button class="tab" data-m="tunnel">Тоннели</button>
+    <button class="tab" data-m="express">Экспрессы</button>
+    <button class="tab" data-m="expfb">Экспресс-фрибет</button>
   </div>
   <div class="filters">
     <div class="row"><span class="lab">Прибыль, %</span><span class="meta" style="margin:0">от</span><input id="minp" type="number" step="any" value="0" placeholder="любая"><span class="meta" style="margin:0">до</span><input id="maxp" type="number" step="0.1" placeholder="∞"></div>
@@ -158,6 +160,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
     <div class="sm">Для администратора. Отдельно для фрибетных и денежных вилок: коэффициент ставки на каждой БК будет в заданных границах; пусто = без ограничения. Телефон подхватывает настройки за ~30 секунд и сразу пересчитывает вилки.</div>
     <div class="row"><span class="lab">Токен GitHub</span><input id="admtok" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;max-width:340px"></div>
     <div class="sm">Токен только на этот репозиторий, право Contents: Read and write. Хранится в этом браузере и отправляется только в GitHub.</div>
+    <div class="row" style="margin-top:12px"><span class="lab">Бонус БК на экспресс, %</span><input id="admboost" placeholder="fonbet:10, winline:5" style="width:260px"></div>
     <div class="row" style="margin-top:12px"><span class="lab">Горизонт матчей</span><select id="admdays"><option value="">как в config.json</option><option value="1">1 день</option><option value="2">2 дня</option><option value="3">3 дня</option><option value="4">4 дня</option><option value="5">5 дней</option><option value="7">7 дней</option></select></div>
     <div class="sm">На сколько дней вперёд искать вилки (у всех БК и всех телефонов). Больше дней — больше вилок, но цикл дольше; Бетсити отдаёт максимум 3 дня.</div>
     <div class="row" style="margin-top:12px"><button class="chip on" id="admtf">Фрибет</button><button class="chip" id="admtc">Денежные</button></div>
@@ -175,10 +178,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 </div>
 <script>
 const MSK="Europe/Moscow",POLL=(()=>{try{return localStorage.getItem("arbadm")?75000:120000}catch(e){return 120000}})(),STALE=300;
-let DATA=null,mode="cash",bk1=new Set(),bk2=new Set(),today=false,amounts={},minp={cash:0,freebet:0,tunnel:0},maxp={cash:0,freebet:0,tunnel:0};
-const PRESET0={cash:[-10,-5,-3,-2,-1,0,0.5,1,2,3,5,10],freebet:[10,20,30,40,60,70,80,100,110,200,1000],tunnel:[-10,-5,-3,-2,-1,0,1,2,3,5,10]};
-let PRESET={cash:PRESET0.cash.slice(),freebet:PRESET0.freebet.slice(),tunnel:PRESET0.tunnel.slice()};
-try{const q=JSON.parse(localStorage.getItem("arbpre")||"{}");for(const m of["cash","freebet","tunnel"])if(Array.isArray(q[m])&&q[m].length)PRESET[m]=q[m].map(Number).filter(x=>isFinite(x))}catch(e){}
+let DATA=null,mode="cash",bk1=new Set(),bk2=new Set(),today=false,amounts={},minp={cash:0,freebet:0,tunnel:0,express:0,expfb:0},maxp={cash:0,freebet:0,tunnel:0,express:0,expfb:0};
+const PRESET0={cash:[-10,-5,-3,-2,-1,0,0.5,1,2,3,5,10],freebet:[10,20,30,40,60,70,80,100,110,200,1000],tunnel:[-10,-5,-3,-2,-1,0,1,2,3,5,10],express:[-10,-5,-3,0,1,2,3,5,10],expfb:[10,20,30,40,60,70,80,100,200]};
+let PRESET={cash:PRESET0.cash.slice(),freebet:PRESET0.freebet.slice(),tunnel:PRESET0.tunnel.slice(),express:PRESET0.express.slice(),expfb:PRESET0.expfb.slice()};
+try{const q=JSON.parse(localStorage.getItem("arbpre")||"{}");for(const m of["cash","freebet","tunnel","express","expfb"])if(Array.isArray(q[m])&&q[m].length)PRESET[m]=q[m].map(Number).filter(x=>isFinite(x))}catch(e){}
 const ANY=-1e9;
 try{const s=JSON.parse(localStorage.getItem("arbf")||"{}");mode=s.mode||mode;today=!!s.today;bk1=new Set(s.bk1||[]);bk2=new Set(s.bk2||[]);
   minp=Object.assign(minp,s.minp&&typeof s.minp==="object"?s.minp:{});maxp=Object.assign(maxp,s.maxp&&typeof s.maxp==="object"?s.maxp:{});document.getElementById("sort").value=s.sort||"time";amounts=s.amounts||{}}catch(e){}
@@ -275,6 +278,7 @@ function renderPins(){
   el.innerHTML=ids.length?`<div class="hd2">📌 Сохранённые (${ids.length})</div><div class="sm2">Проверяются при каждом обновлении данных. Пропавшие остаются серыми ещё час, потом убираются; начавшиеся матчи убираются сразу.</div>`+ids.map(id=>{
     const p=PIN[id],live=DATA&&DATA.arbs.some(x=>x.id===id&&!x.stale),m=Math.round((now-(p.seen||now))/60);
     return card(p.a,live?'<div class="pinst ok">✓ действует, данные свежие</div>':`<div class="pinst bad">⚠ в последнем обновлении не найдена${m>0?" (последний раз видели "+m+" мин назад)":""} — коэффициенты могли измениться</div>`,!live)}).join(""):""}
+function exHtml(a){if(!a.ex)return"";return `<div class="tn"><b>Экспресс${a.ex.boost?" (бонус БК +"+a.ex.boost+"%)":""}:</b>`+a.ex.legs.map((l,i)=>`<div>${i+1}) ${esc(l.h)} — ${esc(l.a)} · ${when(l.start)} · ${esc(l.o)} @${l.k.toFixed(2)}</div>`).join("")+`<div style="margin-top:4px">Экспресс играет, только если выиграют все ноги; иначе выигрывает одиночная ставка на противоположный исход проигравшей ноги. Проверьте, что БК разрешает ${a.mode==="freebet"?"фрибет на экспресс":"ставку"} с такими коэффициентами.</div></div>`}
 const FAMN={TOTAL:"итоговый тотал",IT1:"индивидуальный тотал хозяев",IT2:"индивидуальный тотал гостей"};
 function tnWin(a){const q=a.tn;if(!q)return"";const pre=q.pre?q.pre.replace(/:$/,"")+" · ":"";
   if(q.t==="total")return `${pre}${FAMN[q.fam]||"тотал"}: обе ставки выигрывают, если итог строго между ${q.l1} и ${q.l2}`;
@@ -291,7 +295,7 @@ function card(a,st,gone){
   <div class="pct${a.mode==="cash"&&a.pct>5?" hi":""}">${a.pct.toFixed(2)}%</div></div>
   <div class="bets">${bets}</div>
   <div class="calc"><span>${a.mode==="freebet"?"Размер фрибета":"Сумма на 1-ю ставку"}:</span><input type="number" min="1" step="100" value="${Math.round(amt)}" data-amt="${a.id}"><span>Прибыль: <b data-prof>${money(c.profit)}</b> (${c.pct.toFixed(1)}%)</span></div>
-  ${tnHtml(a,c)}${a.mode==="cash"&&a.pct>5&&!a.tn?'<div class="warn">⚠️ Высокая вилка — перед ставкой проверьте коэффициенты вручную</div>':""}${a.stale?`<div class="pinst bad">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин: данные одной из БК не пришли, коэффициенты могли измениться</div>`:""}${st||""}<button class="pinb${PIN[a.id]?" on":""}" data-pin="${a.id}">${PIN[a.id]?"📌 сохранена — убрать":"📌 сохранить"}</button></div>`}
+  ${tnHtml(a,c)}${exHtml(a)}${a.mode==="cash"&&a.pct>5&&!a.tn&&!a.ex?'<div class="warn">⚠️ Высокая вилка — перед ставкой проверьте коэффициенты вручную</div>':""}${a.stale?`<div class="pinst bad">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин: данные одной из БК не пришли, коэффициенты могли измениться</div>`:""}${st||""}<button class="pinb${PIN[a.id]?" on":""}" data-pin="${a.id}">${PIN[a.id]?"📌 сохранена — убрать":"📌 сохранить"}</button></div>`}
 function render(){
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.m===mode));
   document.getElementById("today").classList.toggle("on",today);
@@ -301,12 +305,12 @@ function render(){
   document.getElementById("st").textContent=age<90?"обновлено только что":`обновлено ${Math.round(age/60)} мин назад`;
   document.getElementById("banner").innerHTML=age>STALE?`<div class="banner">Данные не обновлялись ${Math.round(age/60)} мин — бот на телефоне, возможно, остановлен или БК недоступны. Коэффициенты могли устареть.</div>`:"";
   pinSync();
-  const all=DATA.arbs.filter(a=>mode==="tunnel"?!!a.tn:(a.mode===mode&&!a.tn));
+  const all=DATA.arbs.filter(a=>mode==="tunnel"?!!a.tn:mode==="express"?(a.ex&&a.mode==="cash"):mode==="expfb"?(a.ex&&a.mode==="freebet"):(a.mode===mode&&!a.tn&&!a.ex));
   const nm=names(),all_=Object.keys(nm).filter(k=>k!=="fonbet"||true),c1={},c2={};
   all.forEach(a=>{if(a.bets[0])c1[a.bets[0].bk]=(c1[a.bets[0].bk]||0)+1;if(a.bets[1])c2[a.bets[1].bk]=(c2[a.bets[1].bk]||0)+1});
   const lst={};all_.forEach(k=>lst[k]=nm[k]);
-  document.getElementById("l1").textContent=mode==="freebet"?"Фрибет на":"1-я БК";
-  document.getElementById("l2").textContent=mode==="freebet"?"Ставка против":"2-я БК";
+  document.getElementById("l1").textContent=(mode==="freebet"||mode==="expfb")?"Фрибет на":"1-я БК";
+  document.getElementById("l2").textContent=(mode==="freebet"||mode==="expfb")?"Ставка против":"2-я БК";
   chips("f1",bk1,lst,c1);chips("f2",bk2,lst,c2);
   const mp=minp[mode]||0,xp=maxp[mode]||0,now=Date.now()/1000,tk=dayKey(now);
   document.getElementById("minp").value=mp<=-1e8?"":mp;document.getElementById("maxp").value=xp||"";
@@ -355,11 +359,11 @@ async function admApi(method,body){
   if(r.status===404&&method==="GET")return null;
   if(!r.ok)throw new Error(r.status===401||r.status===403?"токен не подходит (нужен доступ Contents: Read and write к этому репозиторию)":"GitHub: "+r.status);
   return r.json()}
-async function admLoad(){try{admSt("Загружаю…");const j=await admApi("GET");const d=j?JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))):{};ADMD={freebet:d.bk_odds||{},cash:d.bk_odds_cash||{}};admEl("admdays").value=d.horizon_days?String(d.horizon_days):"";admRows(ADMD[ADMM]);admSt(j?"Загружены текущие настройки.":"Настроек пока нет — всё без ограничений.")}catch(e){admSt(e.message,1)}}
+async function admLoad(){try{admSt("Загружаю…");const j=await admApi("GET");const d=j?JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))):{};ADMD={freebet:d.bk_odds||{},cash:d.bk_odds_cash||{}};admEl("admdays").value=d.horizon_days?String(d.horizon_days):"";admEl("admboost").value=Object.entries(d.express_boost||{}).map(([k,v])=>k+":"+v).join(", ");admRows(ADMD[ADMM]);admSt(j?"Загружены текущие настройки.":"Настроек пока нет — всё без ограничений.")}catch(e){admSt(e.message,1)}}
 async function admSave(){try{
   admSt("Сохраняю…");admStash();const bk_odds=ADMD.freebet,bk_odds_cash=ADMD.cash;
   for(const o of [bk_odds,bk_odds_cash])for(const k in o){const r=o[k];if(r.min&&r.max&&r.min>r.max)throw new Error("«"+(ADM_BKS[k]||k)+"»: «от» больше «до»")}
-  const cur=await admApi("GET");const body={message:"settings",branch:BR,content:b64u(JSON.stringify({bk_odds,bk_odds_cash,horizon_days:parseInt(admEl("admdays").value)||0,updated:Math.floor(Date.now()/1000)}))};if(cur)body.sha=cur.sha;
+  const cur=await admApi("GET");const body={message:"settings",branch:BR,content:b64u(JSON.stringify({bk_odds,bk_odds_cash,horizon_days:parseInt(admEl("admdays").value)||0,express_boost:Object.fromEntries(admEl("admboost").value.split(/[,;]+/).map(x=>x.split(":").map(s=>s.trim())).filter(p=>p[0]&&parseFloat(p[1])>=0).map(p=>[p[0],parseFloat(p[1])])),updated:Math.floor(Date.now()/1000)}))};if(cur)body.sha=cur.sha;
   await admApi("PUT",body);try{localStorage.setItem("arbadm",admEl("admtok").value.trim())}catch(e){}
   admSt("Сохранено. Телефон применит настройки в течение ~30 секунд.")}catch(e){admSt(e.message,1)}}
 admEl("admopen").onclick=admEl("admopen2").onclick=e=>{e.preventDefault();let t="";try{t=localStorage.getItem("arbadm")||""}catch(x){}admEl("admtok").value=t;ADMD={freebet:{},cash:{}};ADMM="freebet";admEl("admtf").classList.add("on");admEl("admtc").classList.remove("on");admRows({});admEl("adm").style.display="block";admSt("");if(t){admLoad();phLoad()}};
@@ -490,7 +494,7 @@ function renderSide(force){
   el.innerHTML=`<div class="sh"><div class="sev" data-copy="${esc(a.home)} — ${esc(a.away)}" title="Нажмите, чтобы скопировать">${esc(a.home)} — ${esc(a.away)}</div><button class="x" data-close aria-label="Закрыть">✕</button></div>
   <div class="sm">${esc(a.league||"")} // ${esc(a.sport||"")}</div><div class="sm"><b>${esc(date)}, ${when(a.start)}</b> · вилка <b>${a.pct.toFixed(2)}%</b></div>
   ${a.stale?`<div class="sm" style="color:var(--bad)">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин</div>`:""}
-  <div class="sec"><div class="lk">${links}<button data-copy="${esc(a.home)} — ${esc(a.away)}">скопировать матч</button></div></div>
+  ${a.ex?`<div class="sec" style="font-size:11px">${exHtml(a).replace(/^<div class="tn">/,"<div>")}`+"</div>":""}<div class="sec"><div class="lk">${links}<button data-copy="${esc(a.home)} — ${esc(a.away)}">скопировать матч</button></div></div>
   <div class="sec">${a.mode==="cash"?`<div class="seg"><button data-mode="cash" class="${st.fbOn?"":"on"}">Деньги</button><button data-mode="fb" class="${st.fbOn?"on":""}">Фрибет на одну сторону</button></div>`:`<div class="sm" style="padding:0">Фрибетная вилка: фрибет на первой ставке</div>`}</div>
   <div class="sec">${legs}${st.fbOn?"":`<div class="lf" style="margin-top:6px"><label>общий банк<input class="big" type="number" step="100" min="0" data-bank></label></div>`}</div>
   <div class="sec" id="sout"></div>`;
