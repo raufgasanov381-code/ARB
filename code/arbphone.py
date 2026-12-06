@@ -3941,7 +3941,8 @@ def _cross_lines(f, mk, cfg, res):
                 inv = 1.0 / max(over)[0] + 1.0 / max(under)[0]
                 if inv > 1.15:
                     continue
-                base = {"event": f, "fon": f, "key": "%s%s2:%g:%g" % (pre, fam, l1, l2), "div": 0.0}
+                base = {"event": f, "fon": f, "key": "%s%s2:%g:%g" % (pre, fam, l1, l2), "div": 0.0,
+                        "tn": {"t": "total", "pre": pre, "fam": fam, "l1": l1, "l2": l2}}
                 _build(base, {"O": over, "U": under}, cfg, res, freebets=False)
     for pre, lines in hcp.items():
         for h, bh in lines.items():
@@ -3956,7 +3957,8 @@ def _cross_lines(f, mk, cfg, res):
                     continue
                 if 1.0 / max(home)[0] + 1.0 / max(away)[0] > 1.15:
                     continue
-                base = {"event": f, "fon": f, "key": "%sHCP2:%g:%g" % (pre, h, h2), "div": 0.0}
+                base = {"event": f, "fon": f, "key": "%sHCP2:%g:%g" % (pre, h, h2), "div": 0.0,
+                        "tn": {"t": "hcp", "pre": pre, "l1": h, "l2": h2}}
                 _build(base, {"1": home, "2": away}, cfg, res, freebets=False)
 
 
@@ -5961,6 +5963,7 @@ def web_payload(cands, cfg, now, t_data, info):
             "id": a.get("id") or arb_id(a), "mode": a["mode"], "pct": round(a["pct"], 2), "start": int(ev["start"]),
             "home": ev["home"], "away": ev["away"], "sport": a["fon"].get("sport") or "Футбол", "league": a["fon"].get("league") or "",
             "fb_bk": a.get("fb_bk", ""), "base": a["base_sum"] if a["mode"] == "freebet" else 0,
+            **({"tn": a["tn"]} if a.get("tn") else {}),
             "bets": [{"bk": bk, "o": _html.unescape(bet_label(a, o, bk)), "k": round(v, 3)} for o, bk, v, _ in a["stakes"]]})
     cash = sorted((x for x in items if x["mode"] == "cash"), key=lambda x: -x["pct"])[:int(cfg.get("web_max_cash", 1500))]
     fb = sorted((x for x in items if x["mode"] == "freebet"), key=lambda x: -x["pct"])[:int(cfg.get("web_max_freebet", 800))]
@@ -6021,7 +6024,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 85
+VERSION = 86
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
