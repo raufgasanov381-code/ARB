@@ -49,6 +49,10 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 .pct.hi{background:var(--warn)}
 .bets{margin-top:14px;display:grid}
 .bet{display:grid;grid-template-columns:104px 1fr auto auto;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.bet.r-g,#side .leg.r-g{border-left:3px solid var(--lime);padding-left:8px}.bet.r-o,#side .leg.r-o{border-left:3px solid var(--warn);padding-left:8px}
+.bet.r-o .bk,#side .leg.r-o .lh{color:var(--warn)}
+.rt{display:inline-block;font:700 10px var(--mono);padding:1px 6px;letter-spacing:.05em;border:1px solid;margin:0 2px}.rt.g{background:var(--lime);color:var(--limeink);border-color:var(--lime)}.rt.o{background:var(--warn);color:#1a1000;border-color:var(--warn)}
+.bet .rw,#side .leg .rw{grid-column:1/-1;font:400 11px/1.5 var(--mono);color:var(--mut)}.rleg{font:400 11px/1.8 var(--mono);color:var(--mut);margin:0 0 6px}
 .bet .bk{font:700 13px var(--mono);text-transform:uppercase;color:var(--lime)}
 .bet .k{font:700 17px var(--mono);font-variant-numeric:tabular-nums}
 .bet .st{color:var(--ink);font:400 14px var(--mono);min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
@@ -131,6 +135,9 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outl
 #chains .chb{background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:12px}#chains .cha{border:1px solid var(--lime);background:#1a2208;padding:10px;margin:8px 0}#chains .chw{border:1px solid var(--warn);padding:10px;margin:8px 0;color:var(--warn)}#chains .chd{border:1px solid var(--lime);padding:10px;margin:8px 0;color:var(--lime)}#chains .chb button{margin:6px 6px 0 0}#chains .net{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}#chains .net b{white-space:nowrap}#xv .ovb td b{font-weight:700}#xv .lf label{display:inline-block;margin:0 10px 6px 0}
 @media (max-width:560px){.bet{grid-template-columns:1fr auto auto}.bet .bk{grid-column:1/-1}.row .lab{min-width:100%}.filters::after{right:-6px}}
 
+.xp{display:inline-block;background:#06202b;color:#4fd8ff;border:1px solid #4fd8ff;font:700 10px var(--mono);letter-spacing:.06em;padding:1px 6px;margin:0 0 4px}
+.xl{display:block;margin:2px 0}.xl.xt{color:var(--mut);margin-top:4px}.xk{color:#4fd8ff;font-weight:700}
+.ol{min-width:0}
 #board{margin:0 0 12px}
 #board .bs{font:400 11px var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}#board .bs b{color:var(--lime)}#board .bs .x{color:var(--bad)}
 #board .brw{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:8px 10px;margin:0 0 6px;border:1px solid var(--line);border-left:3px solid var(--lime);background:#101010;cursor:pointer}
@@ -196,14 +203,14 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   </div>
   <div id="app">
   <header>
-    <div class="status"><span id="dot" class="dot dead"></span><span id="st">загрузка…</span><button class="chip" id="ntbtn" type="button" style="margin-left:10px">🔔</button><button class="chip" id="xvopen" type="button" style="margin-left:6px">Σ Экспресс</button><button class="chip" id="ovopen" type="button" style="margin-left:6px">Σ Перекрытие</button><button class="chip" id="logout2" type="button" style="margin-left:6px">⎋ Выйти</button></div>
+    <div class="status"><span id="dot" class="dot dead"></span><span id="st">загрузка…</span><button class="chip" id="ntbtn" type="button" style="margin-left:10px">🔔</button><button class="chip" id="sndbtn" type="button" style="margin-left:6px">🔊 звук</button><button class="chip" id="xvopen" type="button" style="margin-left:6px">Σ Экспресс</button><button class="chip" id="ovopen" type="button" style="margin-left:6px">Σ Перекрытие</button><button class="chip" id="logout2" type="button" style="margin-left:6px">⎋ Выйти</button></div>
   </header>
   <div id="banner"></div>
   <div class="tabs">
     <button class="tab on" data-m="cash">Денежные</button>
     <button class="tab" data-m="freebet">Фрибет</button>
     <button class="tab" data-m="tunnel">Тоннели</button>
-    <button class="tab" data-m="express">Экспрессы</button>
+    <button class="tab" data-m="express">Денежные экспрессы</button>
     <button class="tab" data-m="expfb">Экспресс-фрибет</button>
   </div>
   <div class="filters">
@@ -279,6 +286,9 @@ function repoPath(){
 const REPO=repoPath(),BR=new URLSearchParams(location.search).get("branch")||"data";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const money=x=>Math.round(x).toLocaleString("ru-RU")+" ₽";
+function oHtml(b){if(!b.lg||!b.lg.length)return esc(b.o);
+  return `<span class="xp">ЭКСПРЕСС · ${b.lg.length} ${b.lg.length<5?"ноги":"ног"}</span>`+b.lg.map((l,i)=>`<span class="xl">${i+1}) ${esc(l.h)} — ${esc(l.a)}: ${esc(l.o)} <b class="xk">@${l.k.toFixed(2)}</b></span>`).join("")+`<span class="xl xt">общий кф: ${b.lg.map(l=>`<b class="xk">${l.k.toFixed(2)}</b>`).join(" × ")} = <b class="xk">${b.k.toFixed(2)}</b></span>`}
+function oShort(b){return b.lg&&b.lg.length?"экспресс "+b.lg.map(l=>"@"+l.k.toFixed(2)).join("×"):esc(b.o)}
 const stk=(b,v)=>(b.bk==="polymarket"||b.bk==="onewin")&&DATA&&DATA.usd?"$"+(v/DATA.usd).toFixed(2)+" · "+money(v):money(v);
 const dayKey=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:MSK});
 function when(t){
@@ -357,6 +367,16 @@ function calc(a,amount){
   return{rows,profit:t-hedge,pct:(t-hedge)/amount*100}}
 let NT={on:true};try{NT.on=localStorage.getItem("arbnt")!=="0"}catch(e){}
 function ntUI(){const b=document.getElementById("ntbtn");if(!b)return;const den="Notification" in window&&Notification.permission==="denied";b.textContent=NT.on?(den?"🔔 без всплывающих":"🔔 вкл"):"🔕 выкл";b.title=den?"Всплывающие уведомления запрещены в настройках браузера; звук и вибрация работают":"Уведомления о шагах цепочек и закреплённых вилках"}
+let SND=true;try{SND=localStorage.getItem("arbsnd")!=="0"}catch(e){}
+function chime(){if(!SND)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),t=c.currentTime;[[660,0],[880,.14],[1320,.28]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.22);o.start(t+d);o.stop(t+d+.25)});setTimeout(()=>{try{c.close()}catch(e){}},900)}catch(e){}try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function sndUI(){const b=document.getElementById("sndbtn");if(b)b.textContent=SND?"🔊 звук":"🔇 звук"}
+function roleOf(a,i){const n=a.bets.length,L=(a.ex&&a.ex.legs)||[];
+  if(a.mode==="freebet"){return i===0?{c:"g",t:"ФРИБЕТ СЮДА",w:"ставим сейчас, до старта: "+when(a.start)}:{c:"o",t:"ПРОТИВ — ДЕНЬГАМИ",w:"ставим сейчас, до старта: "+when(a.start)}}
+  if(isCh(a)){if(i===0)return{c:"g",t:"ЭКСПРЕСС",w:"ставим сейчас, до старта первого матча: "+when(a.start)};
+    const lg=L[i-1]||{};return{c:"o",t:"ПЕРЕКРЫТИЕ №"+i,w:i===1?"ставим сейчас, до старта «"+(lg.h||"")+"»: "+when(lg.start):"ТОЛЬКО если №"+(i-1)+" проиграла: после матча №"+(i-1)+", до старта «"+(lg.h||"")+"»: "+when(lg.start)}}
+  if(a.ex&&a.ex.all)return{c:"g",t:"ЭКСПРЕСС "+(i+1)+" ИЗ "+n,w:"ставим ВСЕ сейчас, до старта: "+when(a.start)};
+  return{c:"g",t:"СТАВКА "+(i+1),w:"ставим сейчас, до старта: "+when(a.start)}}
+function legendHtml(a){return a.mode==="freebet"?'<div class="rleg"><span class="rt g">ЗЕЛЁНЫЙ</span> БК, где стоит фрибет · <span class="rt o">ОРАНЖЕВЫЙ</span> БК, где ставим деньги против</div>':isCh(a)?'<div class="rleg"><span class="rt g">ЗЕЛЁНЫЙ</span> экспресс · <span class="rt o">ОРАНЖЕВЫЙ</span> перекрытия (одиночные по очереди)</div>':""}
 function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{try{o.stop();c.close()}catch(e){}},350)}catch(e){}}
 function notify(title,body){try{toast(body)}catch(e){}
   if(!NT.on)return;
@@ -369,6 +389,7 @@ document.getElementById("ntbtn").onclick=async()=>{
   else{NT.on=true;try{if("Notification" in window&&Notification.permission==="default")await Notification.requestPermission()}catch(e){}}
   try{localStorage.setItem("arbnt",NT.on?"1":"0")}catch(e){}ntUI();if(NT.on)notify("Уведомления включены","Так будут приходить напоминания о шагах цепочек")};
 ntUI();
+document.getElementById("sndbtn").onclick=()=>{SND=!SND;try{localStorage.setItem("arbsnd",SND?"1":"0")}catch(e){}sndUI();chime()};sndUI();
 let CHANY=false;
 function pbSync(){const box=document.getElementById("pinbox"),nP=Object.keys(PIN).length,nC=Object.keys(CH).length,jb=document.getElementById("pbjump");
   box.classList.toggle("empty",!nP&&!nC);
@@ -392,7 +413,7 @@ function chRest(c,i,wnow){const n=c.k.length-1,E=c.s[0],K=c.k[0];let prev=0;for(
   for(let j=i;j<=n;j++){const w=j===i&&wnow>1?wnow:chW(c,j),d=w-1;if(!(d>0))return null;const a=(base+sa)/d,b=(1+sb)/d;A.push(a);B.push(b);sa+=a;sb+=b}
   const p=(E*(K-1)-prev-sa)/(1+sb);return{p,s:A.map((a,j)=>a+B[j]*p)}}
 function chAct(c,i,act){const n=c.k.length-1;
-  if(act==="placed")c.st[i]="placed";
+  if(act==="placed"){c.st[i]="placed";chime()}
   else if(act==="won"){c.st[i]="won";c.st[0]="lost";for(let j=i+1;j<=n;j++)c.st[j]="skip";c.done="single"}
   else if(act==="lost"){c.st[i]="lost";if(i<n)c.st[i+1]="todo";else{c.st[0]="won";c.done="express"}}}
 function chFix(a){const st=cst(a),r=compute(a,st);
@@ -402,7 +423,7 @@ function chFix(a){const st=cst(a),r=compute(a,st);
     nm:a.bets.map(b=>nm[b.bk]||b.bk),o:a.bets.map(b=>b.o),legs:a.ex.legs.map(l=>({h:l.h,a:l.a,start:l.start,end:l.end||l.start+7200})),
     st:r.s.map((_,i)=>i<2?"todo":"later"),nf:{},done:""};
   chSave();try{if(NT.on&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission().then(ntUI)}catch(e){}
-  toast("Цепочка зафиксирована — смотрите блок «Мои цепочки» вверху");chRender();renderSide(true)}
+  toast("Цепочка зафиксирована — смотрите блок «Мои цепочки» вверху");chime();chRender();renderSide(true)}
 function chAlerts(c){const now=Date.now()/1000,out=[],n=c.k.length-1;if(c.done)return out;
   for(let i=1;i<=n;i++){const lg=c.legs[i-1];
     if(c.st[i]==="todo"&&i>=2)out.push({key:"todo"+i,text:"Ставьте шаг "+i+" — матч "+lg.h+" — "+lg.a+" стартует "+when(lg.start)});
@@ -472,7 +493,7 @@ function card(a,st,gone){
   const amt=amounts[a.id]||(isCh(a)?chainE(a,XB):a.mode==="freebet"?a.base||1000:1000);
   const c=calc(a,amt);
   const names_=names();
-  const bets=a.bets.map((b,i)=>`<div class="bet"><span class="bk">${esc(names_[b.bk]||b.bk)}${a.mode==="freebet"&&i===0?" (фрибет)":""}</span><span>${esc(b.o)}</span><span class="k">${b.k.toFixed(2)}</span><span class="st" data-st="${i}">${stk(b,c.rows[i])}</span></div>`).join("");
+  const bets=legendHtml(a)+a.bets.map((b,i)=>{const r=roleOf(a,i);return `<div class="bet r-${r.c}"><span class="bk">${esc(names_[b.bk]||b.bk)}${a.mode==="freebet"&&i===0?" (фрибет)":""}</span><span class="ol">${oHtml(b)}</span><span class="k">${b.k.toFixed(2)}</span><span class="st" data-st="${i}">${stk(b,c.rows[i])}</span><span class="rw"><b class="rt ${r.c}">${r.t}</b> ${esc(r.w)}</span></div>`}).join("");
   return `<div class="card${gone?" gone":""}${SEL===a.id?" sel":""}" data-id="${a.id}"${a.mode==="freebet"?" data-fb":""}><div class="top"><div><div class="ev" data-copy="${esc(a.home)} — ${esc(a.away)}" title="Нажмите, чтобы скопировать название матча" role="button" tabindex="0">${esc(a.home)} — ${esc(a.away)}</div>
   <div class="meta">${esc(a.league)} // ${esc(a.sport)}</div><div class="meta"><b>${when(a.start)}</b></div></div>
   <div class="pct${a.mode==="cash"&&a.pct>5?" hi":""}">${a.pct.toFixed(2)}%</div></div>
@@ -522,7 +543,7 @@ function render(){
     const tb=card.querySelector(".tn");if(tb&&a.tn)tb.outerHTML=tnHtml(a,c)})}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pin]");if(!b)return;
   const id=b.dataset.pin;if(PIN[id])delete PIN[id];else{const a=arbOf(id);if(a)PIN[id]={a,saved:Date.now()/1000,seen:Date.now()/1000}}
-  savePin();render()});
+  savePin();if(PIN[id])chime();render()});
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{SHOWN=60;mode=t.dataset.m;bk1.clear();bk2.clear();save();render()});
 document.getElementById("today").onclick=()=>{today=!today;save();render()};
 document.getElementById("minp").onchange=()=>{{const v=parseFloat(document.getElementById("minp").value.replace(",","."));minp[mode]=isFinite(v)?v:ANY}save();render()};
@@ -644,7 +665,7 @@ function renderSide(force){
   const st=cst(a),nm=names(),d=new Date(a.start*1000);
   const date=d.toLocaleDateString("ru-RU",{timeZone:MSK,day:"2-digit",month:"long",weekday:"short"});
   const legs=a.bets.map((b,i)=>{const url=b.url||BKURL[b.bk],isfb=st.fbOn&&st.fb===i;
-    return `<div class="leg"><div><span class="lh">${esc(nm[b.bk]||b.bk)}</span> <span class="lo">${esc(b.o)}</span></div>
+    const rl=roleOf(a,i);return `<div class="leg r-${rl.c}"><div><span class="lh">${esc(nm[b.bk]||b.bk)}</span> <b class="rt ${rl.c}">${rl.t}</b> <span class="lo">${oHtml(b)}</span><div class="rw">${esc(rl.w)}</div></div>
     <div>${st.fbOn?`<button class="fbm${isfb?" on":""}" data-fbleg="${i}">🎁 фрибет</button>`:""}</div>
     <div class="lf"><label>кф<input class="k" type="number" step="0.01" min="1" data-ko="${i}" value="${(st.ko[i]>0?st.ko[i]:b.k).toFixed(2)}"></label>
     <label>${isfb?"фрибет":"ставка"}<input class="big" type="number" step="100" min="0" data-sk="${i}" placeholder="${isfb?"размер фрибета":"сумма"}"></label>
@@ -656,7 +677,7 @@ function renderSide(force){
   ${a.stale?`<div class="sm" style="color:var(--bad)">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин</div>`:""}
   ${a.ex?`<div class="sec" style="font-size:11px">${exHtml(a).replace(/^<div class="tn">/,"<div>")}`+"</div>":""}<div class="sec"><div class="lk">${links}<button data-copy="${esc(a.home)} — ${esc(a.away)}">скопировать матч</button></div></div>
   <div class="sec">${isCh(a)?`<div class="sm" style="padding:0">Экспресс-вилка с перекрытием: ставки идут по порядку, банк считается сам.</div>`:a.mode==="cash"?`<div class="seg"><button data-mode="cash" class="${st.fbOn?"":"on"}">Деньги</button><button data-mode="fb" class="${st.fbOn?"on":""}">Фрибет на одну сторону</button></div>`:`<div class="sm" style="padding:0">Фрибетная вилка: фрибет на первой ставке</div>`}</div>
-  <div class="sec">${legs}${st.fbOn?"":`<div class="lf" style="margin-top:6px"><label>общий банк<input class="big" type="number" step="100" min="0" data-bank></label></div>`}</div>
+  <div class="sec">${legendHtml(a)}${legs}${st.fbOn?"":`<div class="lf" style="margin-top:6px"><label>общий банк<input class="big" type="number" step="100" min="0" data-bank></label></div>`}</div>
   <div class="sec" id="sout"></div>`;
   updOut()}
 function updOut(){
@@ -681,7 +702,7 @@ function updOut(){
   const need=r.fb>=0?!(st.F>0):!(st.val>0);
   if(need){document.getElementById("sout").innerHTML='<div class="warn2">'+(r.fb>=0?"Введите размер фрибета в поле «фрибет» — ставка на другую сторону посчитается сама.":"Введите сумму любой ставки или общий банк — остальное посчитается само.")+'</div>';return}
   document.getElementById("sout").innerHTML=`<div class="sum">Вложить деньгами: ${money(r.cost)}</div>`+
-   r.nets.map((v,i)=>`<div class="net"><span>если ${esc(a.bets[i].o)} (${esc(nm[a.bets[i].bk]||a.bets[i].bk)})</span><b class="${cls(v)}">${v>=0?"+":""}${money(v)}</b></div>`).join("")+
+   r.nets.map((v,i)=>`<div class="net"><span>если ${oShort(a.bets[i])} (${esc(nm[a.bets[i].bk]||a.bets[i].bk)})</span><b class="${cls(v)}">${v>=0?"+":""}${money(v)}</b></div>`).join("")+
    `<div class="net sum"><span>Итого</span><b class="${cls(mn)}">${mn===mx?(mn>=0?"+":"")+money(mn):(mn>=0?"+":"")+money(mn)+" … "+(mx>=0?"+":"")+money(mx)}</b></div>`+
    (a.tn?`<div class="net"><span>если обе выиграют (внутри окна)</span><b class="pos">+${money(r.s.reduce((x,sv,i)=>x+(i===r.fb?sv*(r.k[i]-1):sv*r.k[i]),0)-r.cost)}</b></div><div class="sm" style="padding:2px 0">${esc(tnWin(a))}</div>`:"")+
    (base>0?`<div class="net"><span>${r.fb>=0?"конверсия фрибета":"доходность"}</span><b class="${cls(mn)}">${(mn/base*100).toFixed(1)}%</b></div>`:"")+
