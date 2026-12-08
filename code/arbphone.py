@@ -77,7 +77,7 @@ DEFAULTS = {
     "web_min_cash": -15.0,      # сайт: нижняя граница денежных вилок (минусовые), % — дальше фильтр на самой странице
     "web_min_conv": 10.0,       # сайт: нижняя граница конверсии фрибета, % (не зависит от min_conv для Telegram)
     "web_max_cash": 1500,       # сайт: сколько денежных вилок максимум
-    "express_push": True,       # присылать новые денежные экспресс-вилки в Telegram владельцу
+    "express_push": False,      # авто-уведомления об экспрессах в Telegram (выключено; смотреть можно кнопкой «📈 Денежные экспрессы»)
     "express_push_min": 3.0,    # мин. прибыль денежного экспресса для авто-уведомления, %
     "express_on": True,         # искать экспресс-вилки (вкладка «Экспрессы» на сайте)
     "express_legs": 3,          # максимум событий в экспрессе (2–3)
@@ -4680,7 +4680,7 @@ def show_express(cfg, chat, mid, pos=0):
 
 def express_push(cfg):
     """Новые денежные экспрессы выше express_push_min — владельцу в Telegram (по одному разу на вилку, не больше 3 за цикл)."""
-    if not cfg.get("express_push", True) or not cfg.get("chat_id"):
+    if not cfg.get("express_push", False) or not cfg.get("chat_id"):
         return
     now, n = time.time(), 0
     for a in sorted(EXPR["cash"], key=lambda x: -x["pct"]):
@@ -6365,7 +6365,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 92
+VERSION = 93
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
