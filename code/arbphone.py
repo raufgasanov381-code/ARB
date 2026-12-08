@@ -77,6 +77,8 @@ DEFAULTS = {
     "web_min_cash": -15.0,      # сайт: нижняя граница денежных вилок (минусовые), % — дальше фильтр на самой странице
     "web_min_conv": 10.0,       # сайт: нижняя граница конверсии фрибета, % (не зависит от min_conv для Telegram)
     "web_max_cash": 1500,       # сайт: сколько денежных вилок максимум
+    "express_push": True,       # присылать новые денежные экспресс-вилки в Telegram владельцу
+    "express_push_min": 3.0,    # мин. прибыль денежного экспресса для авто-уведомления, %
     "express_on": True,         # искать экспресс-вилки (вкладка «Экспрессы» на сайте)
     "express_legs": 3,          # максимум событий в экспрессе (2–3)
     "express_boost": {},        # бонус БК на экспресс, % к коэффициенту: {"fonbet": 10}; можно задавать на сайте
@@ -4108,7 +4110,8 @@ def find_express(groups, cfg):
                 F = cfg["freebet_size"] or 1000.0
                 labs = [(l, _html.unescape(_bet_label({"event": l["f"], "key": l["key"]}, l["a"])),
                          _html.unescape(_bet_label({"event": l["f"], "key": l["key"]}, l["b"]))) for l in combo]
-                bets = [{"bk": x, "o": "Экспресс: " + "; ".join("%s — %s (%s)" % (l["f"]["home"], l["f"]["away"], la) for l, la, _ in labs), "k": round(K, 3)}]
+                bets = [{"bk": x, "o": "Экспресс: " + "; ".join("%s — %s (%s)" % (l["f"]["home"], l["f"]["away"], la) for l, la, _ in labs), "k": round(K, 3),
+                         "lg": [{"h": l["f"]["home"], "a": l["f"]["away"], "o": la, "k": round(l["v"], 3)} for l, la, _ in labs]}]
                 bets += [{"bk": l["y"], "o": "%s — %s: %s" % (l["f"]["home"], l["f"]["away"], lb), "k": round(l["w"], 3)} for l, _, lb in labs]
                 ident = "|".join([mode, x] + ["%s:%s:%s" % (l["f"]["id"], l["key"], l["a"]) for l in combo])
                 ex = {"boost": round((bst - 1) * 100, 1), "legs": [{"h": l["f"]["home"], "a": l["f"]["away"], "start": int(l["f"]["start"]),
@@ -4200,10 +4203,12 @@ def find_express4(groups, cfg):
             conv, ci = max(fbs)
 
             def label(r):
-                parts = []
+                parts, lg = [], []
                 for c, o in zip(combo, r[2]):
-                    parts.append("%s — %s: %s" % (c[1]["home"], c[1]["away"], _html.unescape(_bet_label({"event": c[1], "key": c[2]}, o))))
-                return {"bk": r[1], "o": "Экспресс: " + "; ".join(parts), "k": round(r[0], 3)}
+                    lab = _html.unescape(_bet_label({"event": c[1], "key": c[2]}, o))
+                    parts.append("%s — %s: %s" % (c[1]["home"], c[1]["away"], lab))
+                    lg.append({"h": c[1]["home"], "a": c[1]["away"], "o": lab, "k": round(c[4][r[1]][o], 3)})
+                return {"bk": r[1], "o": "Экспресс: " + "; ".join(parts), "k": round(r[0], 3), "lg": lg}
 
             ident = "|".join("%s:%s" % (c[1]["id"], c[2]) for c in combo)
             legs = [{"h": c[1]["home"], "a": c[1]["away"], "start": int(c[1]["start"]), "league": c[1].get("league") or "", "o": "", "k": 0} for c in combo]
@@ -4597,9 +4602,102 @@ def view(chat):
 
 # ============================================================ меню-бот (getUpdates)
 
+EXPR = {"cash": [], "t": 0.0, "sent": set()}
+
+
+def express_stakes(a, bank):
+    """Ставки денежной экспресс-вилки на банк bank. -> (список сумм по a['bets'], чистая прибыль)."""
+    ks = [float(b["k"]) for b in a["bets"]]
+    ex = a.get("ex") or {}
+    if ex.get("all"):
+        tot = sum(1.0 / k for k in ks)
+        return [bank * (1.0 / k) / tot for k in ks], bank / tot - bank
+    ch = ex.get("chain")
+    if ch:
+        E = bank / (1.0 + sum(ch["r"]))
+        return [E] + [r * E for r in ch["r"]], ch["p"] * E
+    return None, 0.0
+
+
+def express_text(cfg, a, bank, num=None):
+    st, prof = express_stakes(a, bank)
+    when = dt.datetime.fromtimestamp(a["start"], MSK).strftime("%d.%m %H:%M МСК")
+    head = "📈 <b>%s%+.2f%%</b> · %s" % ("#%d · " % num if num else "", a["pct"], when)
+    lines = [head, "<i>%s</i>" % esc(a["away"])]
+    if not st:
+        return "\n".join(lines + ["нет расчёта ставок"])
+    L = (a.get("ex") or {}).get("legs") or []
+    chain = bool((a.get("ex") or {}).get("chain"))
+    hm = lambda ts: dt.datetime.fromtimestamp(ts, MSK).strftime("%d.%m %H:%M")
+    for i, (b, sv) in enumerate(zip(a["bets"], st)):
+        lg = b.get("lg")
+        nm_ = BK_TITLE.get(b["bk"], b["bk"])
+        if chain and i > 0 and i - 1 < len(L):
+            mk, tag = "🟠", "ПЕРЕКРЫТИЕ №%d" % i
+            when_ = ("ставим сейчас, до старта %s" % hm(L[i - 1]["start"]) if i == 1 else
+                     "ТОЛЬКО если №%d проиграла: после матча №%d, до старта %s" % (i - 1, i - 1, hm(L[i - 1]["start"])))
+        elif chain:
+            mk, tag, when_ = "🟢", "ЭКСПРЕСС", "ставим сейчас, до старта %s" % hm(a["start"])
+        else:
+            mk, tag, when_ = "🟢", ("ЭКСПРЕСС %d ИЗ %d" % (i + 1, len(a["bets"]))), "ставим все сейчас, до старта %s" % hm(a["start"])
+        lines.append("")
+        if lg:
+            lines.append("%s <b>%s</b> · %s · экспресс из %d · кф <b>%.2f</b> · <b>%s ₽</b>" % (mk, nm_, tag, len(lg), b["k"], _money(sv)))
+            for j, l in enumerate(lg, 1):
+                lines.append("   %d) %s — %s: %s 🔹<b>@%.2f</b>" % (j, esc(l["h"]), esc(l["a"]), esc(l["o"]), l["k"]))
+        else:
+            lines.append("%s <b>%s</b> · %s · кф <b>%.2f</b> · <b>%s ₽</b>\n   %s" % (mk, nm_, tag, b["k"], _money(sv), esc(b["o"])))
+        lines.append("   ⏱ " + when_)
+    if (a.get("ex") or {}).get("all"):
+        lines.append("\nСтавьте ВСЕ экспрессы: выиграет ровно один, прибыль одинакова.")
+    else:
+        lines.append("\nОдиночные — по очереди: следующая только если предыдущая проиграла.")
+    lines.append("Банк <b>%s ₽</b> → прибыль <b>%+s ₽</b>" % (_money(bank), _money(prof)))
+    return "\n".join(lines)
+
+
+def kb_express(pos, n):
+    row = []
+    if pos > 0:
+        row.append(btn("⬅️", "expn:%d" % (pos - 1)))
+    row.append(btn("%d/%d" % (pos + 1, n), "expn:%d" % pos))
+    if pos < n - 1:
+        row.append(btn("➡️", "expn:%d" % (pos + 1)))
+    return {"inline_keyboard": [row, [btn("🔄 Обновить", "expn:%d" % pos), btn("📋 Меню", "home")]]}
+
+
+def show_express(cfg, chat, mid, pos=0):
+    lst = sorted(EXPR["cash"], key=lambda a: -a["pct"])
+    now = time.time()
+    lst = [a for a in lst if a["start"] > now + 300]
+    if not lst:
+        show(cfg, chat, mid, "📈 <b>Денежные экспрессы</b>\nСейчас подходящих нет. Бот ищет их в каждом цикле — загляните позже.\n"
+             "Показываются экспрессы от %s%%." % cfg.get("web_min_cash", -15.0), {"inline_keyboard": [[btn("📋 Меню", "home")]]})
+        return
+    pos = max(0, min(pos, len(lst) - 1))
+    show(cfg, chat, mid, express_text(cfg, lst[pos], float(cfg.get("bank") or 10000.0), pos + 1), kb_express(pos, len(lst)))
+
+
+def express_push(cfg):
+    """Новые денежные экспрессы выше express_push_min — владельцу в Telegram (по одному разу на вилку, не больше 3 за цикл)."""
+    if not cfg.get("express_push", True) or not cfg.get("chat_id"):
+        return
+    now, n = time.time(), 0
+    for a in sorted(EXPR["cash"], key=lambda x: -x["pct"]):
+        if a["id"] in EXPR["sent"] or a["pct"] < float(cfg.get("express_push_min", 3.0)) or a["start"] < now + 900:
+            continue
+        EXPR["sent"].add(a["id"])
+        tg_send(cfg, "🔔 <b>Новый денежный экспресс</b>\n" + express_text(cfg, a, float(cfg.get("bank") or 10000.0)),
+                {"inline_keyboard": [[btn("📈 Все экспрессы", "expn:0")]]})
+        n += 1
+        if n >= 3:
+            break
+
+
 def kb_menu(admin=False):
     rows = [[btn("💰 Денежные вилки", "cash"), btn("🎁 Фрибетные вилки", "fb")],
             [btn("⚙️ Настройки", "set"), btn("📊 Статус", "stat")],
+            [btn("📈 Денежные экспрессы", "exp")],
             [btn("🌐 Сайт", "site"), btn("🔄 Обновить данные", "refresh")]]
     if admin:
         rows.append([btn("🛠 Админ-панель", "adm")])
@@ -5032,6 +5130,13 @@ def on_callback(cfg, cq):
         show_fb_entry(cfg, chat, mid)
     elif data == "refresh":
         do_refresh(cfg, chat, mid)
+    elif data == "exp":
+        show_express(cfg, chat, mid, 0)
+    elif data.startswith("expn:"):
+        try:
+            show_express(cfg, chat, mid, int(data[5:]))
+        except ValueError:
+            pass
     elif data == "cedit":
         cash_filter_screen(cfg, chat, mid)
     elif data == "cbk":
@@ -5659,14 +5764,19 @@ def run_cycle(cfg, args, sent):
             sub_notices(cfg)
         except Exception as e:
             log("подписки:", type(e).__name__, e)
-    if cfg.get("web_repo") and not offline:
-        _pl = web_payload([a for a in cands if web_ok(a, cfg)], cfg, now, t_data, info)
+    _ex = []
+    if not offline and cfg.get("express_on", True):
         try:
             _ex = find_express(list(groups.values()), cfg) + find_express4(list(groups.values()), cfg)
-            _pl["arbs"] = sorted(_pl["arbs"] + _ex, key=lambda x: (x["start"], -x["pct"]))
-            log("экспресс-вилок: %d" % len(_ex))
+            EXPR["cash"] = [a for a in _ex if a["mode"] == "cash"]
+            EXPR["t"] = now
+            log("экспресс-вилок: %d (денежных %d)" % (len(_ex), len(EXPR["cash"])))
+            express_push(cfg)
         except Exception as e:
             log("экспресс-вилки: %s: %s" % (type(e).__name__, e))
+    if cfg.get("web_repo") and not offline:
+        _pl = web_payload([a for a in cands if web_ok(a, cfg)], cfg, now, t_data, info)
+        _pl["arbs"] = sorted(_pl["arbs"] + _ex, key=lambda x: (x["start"], -x["pct"]))
         _present = {b for b, lst in (("fonbet", fon), ("winline", win), ("betboom", bb), ("betcity", bc), ("leon", lo), ("ligastavok", ls), ("olimp", ol),
                                      ("polymarket", pm), ("onewin", ow), ("marathon", ma)) if lst}
         web_publish(cfg, web_sticky(cfg, _pl, _present, now))
@@ -6255,7 +6365,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 89
+VERSION = 92
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
