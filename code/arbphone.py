@@ -1824,7 +1824,7 @@ def _ol_req(cfg, path, timeout=60):
     if cfg.get("olimp_curl", True) and shutil.which("curl"):
         last = None
         for curves in (["--curves", "X25519"], []):
-            cmd = ["curl", "-4", "-sS", "--compressed", "-m", str(int(timeout)), "--connect-timeout", "15", "-w", "\n%{http_code}"] + curves
+            cmd = ["curl", "-4", "-sS", "--compressed", "-L", "--max-redirs", "5", "-m", str(int(timeout)), "--connect-timeout", "15", "-w", "\n%{http_code}|%{url_effective}"] + curves
             if os.environ.get("ARB_CURL_INSECURE"):
                 cmd.append("-k")
             for k, v in headers.items():
@@ -1832,9 +1832,10 @@ def _ol_req(cfg, path, timeout=60):
             cmd.append(url)
             res = subprocess.run(cmd, capture_output=True, timeout=timeout + 10)
             if res.returncode == 0:
-                body, _, code = res.stdout.decode("utf-8", "replace").rpartition("\n")
+                body, _, tail = res.stdout.decode("utf-8", "replace").rpartition("\n")
+                code, _, eff = tail.partition("|")
                 if code != "200":
-                    raise OSError("Олимп ответил HTTP %s: %s" % (code, re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))[:120]))
+                    raise OSError("Олимп ответил HTTP %s (%s): %s" % (code, eff[:80], re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))[:120]))
                 return json.loads(body)
             last = OSError("curl %d: %s" % (res.returncode, res.stderr.decode("utf-8", "replace").strip()[:200]))
             if res.returncode not in (28, 35, 7):
@@ -3495,14 +3496,19 @@ def ma_get(cfg, path, timeout=40):
         hdr["Cookie"] = cfg["marathon_cookie"]
     errs = []
     if cfg.get("marathon_curl", True) and shutil.which("curl"):
-        cmd = ["curl", "-s", "-S", "--compressed", "--max-time", str(timeout), "-w", "\n%{http_code}"]
+        cmd = ["curl", "-4", "-s", "-S", "--compressed", "-L", "--max-redirs", "5", "--max-time", str(timeout), "-w", "\n%{http_code}|%{url_effective}"]
         for k, v in hdr.items():
             cmd += ["-H", "%s: %s" % (k, v)]
         r = subprocess.run(cmd + [url], capture_output=True, timeout=timeout + 10)
-        b, _, code = r.stdout.rpartition(b"\n")
-        if code.strip() == b"200":
-            return json.loads(b)
-        errs.append("curl HTTP %s" % code.strip().decode("ascii", "ignore"))
+        b, _, tail = r.stdout.rpartition(b"\n")
+        code, _, eff = tail.strip().decode("ascii", "ignore").partition("|")
+        if code == "200":
+            try:
+                return json.loads(b)
+            except ValueError:
+                errs.append("curl 200, но не JSON: %s | %s" % (eff[:90], b[:80].decode("utf-8", "ignore").replace("\n", " ")))
+        else:
+            errs.append("curl HTTP %s -> %s" % (code, eff[:90]))
     try:
         req = urllib.request.Request(url, headers=hdr)
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -6365,7 +6371,7 @@ def _web_branch(cfg):
 
 # ============================================================ несколько телефонов: «работник», автообновление, установщик, прогрев сайтов
 
-VERSION = 93
+VERSION = 94
 REMOTE = {"sha": {}, "data": {}}
 WORKER_LAST = {}
 CODE_STATE = {"t": 0.0}
