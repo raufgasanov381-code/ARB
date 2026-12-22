@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Вилки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Oswald:wght@500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#0a0a0a;--panel:#131313;--panel2:#1a1a1a;--line:#2c2c2c;--ink:#f4f4ef;--mut:#9b9b94;--lime:#b9ff2e;--limeink:#0a0a0a;--warn:#ffb020;--bad:#ff6b5e;
+--head:"Oswald","Arial Narrow","Impact",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--star:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23f4f4ef' d='M12 0C12.6 7 17 11.4 24 12C17 12.6 12.6 17 12 24C11.4 17 7 12.6 0 12C7 11.4 11.4 7 12 0Z'/></svg>")}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto;padding:28px 16px 40px;position:relative}
+header{display:flex;align-items:flex-end;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px;position:relative}
+.status{font:400 12px var(--mono);color:var(--mut);display:flex;align-items:center;gap:7px;text-transform:uppercase}
+.dot{width:9px;height:9px;background:var(--lime)}
+.dot.old{background:var(--warn)}.dot.dead{background:var(--bad)}
+.tabs{display:flex;gap:0;margin-bottom:14px;border:1px solid var(--line)}
+.tab{flex:1;border:0;border-right:1px solid var(--line);background:transparent;color:var(--ink);padding:12px 14px;font:700 22px/1 var(--head);text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
+.tab:last-child{border-right:0}
+.tab.on{background:var(--lime);color:var(--limeink)}
+.filters{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:16px;display:grid;gap:12px;position:relative}
+.filters::after,#lock::after{content:"";position:absolute;right:-14px;top:-18px;width:38px;height:38px;background:var(--star) center/contain no-repeat;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .lab{font:400 11px var(--mono);color:var(--mut);min-width:92px;text-transform:uppercase;letter-spacing:.06em}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);padding:6px 11px;font:400 12px var(--mono);text-transform:uppercase;letter-spacing:.03em;cursor:pointer}
+.chip:hover{border-color:var(--lime)}
+.chip.zero{opacity:.45}
+.chip.on.zero{opacity:1}
+.chip.on{background:var(--lime);color:var(--limeink);border-color:var(--lime);font-weight:700}
+input[type=number],input[type=text],select{font:400 14px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:0;padding:8px 10px;width:96px}
+select{width:auto}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--lime);padding:16px;margin-bottom:12px}
+.card[data-fb]{border-left-color:var(--mut)}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.ev{cursor:pointer;-webkit-tap-highlight-color:transparent;font:700 clamp(22px,5vw,28px)/1.05 var(--head);text-transform:uppercase;letter-spacing:.01em}
+.meta{color:var(--mut);font:400 12px var(--mono);margin-top:5px;text-transform:uppercase;letter-spacing:.04em}
+.meta b{color:var(--lime);font-weight:700}
+.pct{background:var(--lime);color:var(--limeink);font:700 28px/1 var(--head);padding:7px 11px;white-space:nowrap}
+.pct.hi{background:var(--warn)}
+.bets{margin-top:14px;display:grid}
+.bet{display:grid;grid-template-columns:104px 1fr auto auto;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.bet.r-g,#side .leg.r-g{border-left:3px solid var(--lime);padding-left:8px}.bet.r-o,#side .leg.r-o{border-left:3px solid var(--warn);padding-left:8px}
+.bet.r-o .bk,#side .leg.r-o .lh{color:var(--warn)}
+.rt{display:inline-block;font:700 10px var(--mono);padding:1px 6px;letter-spacing:.05em;border:1px solid;margin:0 2px}.rt.g{background:var(--lime);color:var(--limeink);border-color:var(--lime)}.rt.o{background:var(--warn);color:#1a1000;border-color:var(--warn)}
+.bet .rw,#side .leg .rw{grid-column:1/-1;font:400 11px/1.5 var(--mono);color:var(--mut)}.rleg{font:400 11px/1.8 var(--mono);color:var(--mut);margin:0 0 6px}
+.bet .bk{font:700 13px var(--mono);text-transform:uppercase;color:var(--lime)}
+.bet .k{font:700 17px var(--mono);font-variant-numeric:tabular-nums}
+.bet .st{color:var(--ink);font:400 14px var(--mono);min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+.calc{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mut);font:400 12px var(--mono);text-transform:uppercase}
+.calc b{color:var(--lime)}
+.ev:hover{color:var(--lime)}
+#adm{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:20;display:none;overflow:auto;padding:24px 16px}
+#adm .box{max-width:560px;margin:0 auto;background:var(--panel);border:1px solid var(--line);padding:18px 16px}
+#adm h3{margin:0 0 4px;font:700 22px var(--head);text-transform:uppercase}
+#adm .r{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+#adm .r input{width:100%;box-sizing:border-box}
+#adm .r span.n{font:700 13px var(--mono);text-transform:uppercase;color:var(--lime)}
+#adm .hd{display:grid;grid-template-columns:1fr 84px 84px;gap:8px;color:var(--mut);font:400 11px var(--mono);text-transform:uppercase;margin-top:12px}
+#adm .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#phl .ph{border:1px solid var(--line);padding:10px;margin-top:10px}
+#phl .ph b{font:700 15px var(--head);text-transform:uppercase;color:var(--lime)}
+#phl .ph .m{color:var(--mut);font:400 12px/1.6 var(--mono)}
+#phl .ph .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#adm .sm{color:var(--mut);font:400 12px/1.5 var(--mono);margin:8px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--lime);color:var(--limeink);font:700 14px var(--mono);text-transform:uppercase;padding:10px 16px;z-index:9;opacity:0;pointer-events:none;transition:opacity .15s}
+.toast.on{opacity:1}
+.empty,.msg{text-align:center;color:var(--mut);padding:48px 10px;font:400 13px var(--mono);text-transform:uppercase}
+.banner{border:1px dashed var(--warn);color:var(--warn);padding:10px 12px;margin-bottom:14px;font:400 12px/1.5 var(--mono)}
+.pinb{background:none;border:1px solid var(--line);color:var(--mut);font:400 12px var(--mono);padding:5px 9px;margin-top:8px;cursor:pointer}
+.pinb.on{border-color:var(--lime);color:var(--lime)}
+.card.gone{opacity:.6;border-left-color:var(--mut)}
+.pinst{font:400 12px var(--mono);margin-top:8px}.pinst.ok{color:var(--lime)}.pinst.bad{color:var(--warn)}
+#pins .hd2{font:700 18px var(--head);text-transform:uppercase;margin:8px 0 4px}#pins .sm2{color:var(--mut);font:400 12px/1.5 var(--mono);margin-bottom:10px}
+.warn{color:var(--warn);font:400 12px var(--mono);margin-top:8px}
+#lock{max-width:440px;margin:56px auto;position:relative}
+#lock .ev{font-size:34px;margin-bottom:6px}
+.go{border:0;width:100%;background:var(--lime);color:var(--limeink);padding:13px 14px;font:700 22px/1 var(--head);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.go:hover{filter:brightness(1.08)}
+.foot{margin-top:18px;font:400 11px var(--mono);color:var(--mut);text-transform:uppercase}
+.foot a{color:var(--mut)}
+
+
+
+.card{cursor:pointer}.tn{margin:6px 0 0;padding:6px 8px;border:1px dashed var(--line);color:var(--mut);font:400 11px/1.4 var(--mono)}.tn b{color:var(--ink)}.card.sel{outline:1px solid var(--lime);outline-offset:-1px;background:#16190f}
+#side{display:none;background:var(--panel);border:1px solid var(--line);font:400 12px var(--mono);color:var(--ink)}
+#side.show{display:block;position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;z-index:15;border-top:2px solid var(--lime)}
+@media (min-width:1560px){#side.show{left:auto;right:16px;top:28px;bottom:28px;width:calc((100vw - 880px)/2 - 40px);max-height:none;border:1px solid var(--line)}}
+#side .sh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:12px 12px 8px}
+#side .sev{font:700 22px/1.05 var(--head);text-transform:uppercase;cursor:pointer}#side .sev:hover{color:var(--lime)}
+#side .x{background:transparent;border:1px solid var(--line);color:var(--ink);width:28px;height:28px;cursor:pointer;font:700 14px var(--mono);flex:none}
+#side .sm{color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:0 12px 4px}#side .sm b{color:var(--lime)}
+#side .sec{padding:10px 12px;border-top:1px solid var(--line)}
+#side .lk{display:flex;flex-wrap:wrap;gap:6px}
+#side .lk a,#side .lk button,#side .seg button{background:transparent;border:1px solid var(--line);color:var(--ink);font:400 11px var(--mono);padding:5px 8px;text-decoration:none;cursor:pointer;text-transform:uppercase}
+#side .lk a:hover,#side .lk button:hover{border-color:var(--lime);color:var(--lime)}
+#side .seg{display:flex}#side .seg button{flex:1;padding:8px}#side .seg button.on{background:var(--lime);color:var(--limeink);border-color:var(--lime);font-weight:700}
+#side .leg{display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+#side .leg:first-of-type{border-top:0}
+#side .lh{color:var(--lime);font-weight:700;text-transform:uppercase}#side .lo{color:var(--ink)}
+#side .lf{display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
+#side .lf label{color:var(--mut);text-transform:uppercase;display:flex;gap:4px;align-items:center}
+#side input{background:#0c0c0c;border:1px solid var(--line);color:var(--ink);font:400 13px var(--mono);padding:5px 6px;width:84px}
+#side input.k{width:60px}#side input.big{width:110px}
+#side .fbm{border:1px solid var(--line);background:transparent;color:var(--mut);font:400 10px var(--mono);padding:3px 6px;cursor:pointer;text-transform:uppercase}#side .fbm.on{background:var(--lime);color:var(--limeink);border-color:var(--lime)}
+#side .net{display:flex;justify-content:space-between;gap:8px;padding:3px 0}#side .pos{color:var(--lime)}#side .neg{color:var(--bad)}
+#side .sum{font:700 15px var(--mono)}#side .warn2{color:var(--warn);margin-top:6px}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;align-items:center;justify-content:center;padding:16px}
+#ov.show{display:flex}#ov .ovb{background:var(--panel);border:1px solid var(--line);width:min(560px,100%);max-height:90vh;overflow:auto;font:400 12px var(--mono);color:var(--ink)}
+#ov .sh{display:flex;justify-content:space-between;padding:12px}#ov .sev{font:700 22px var(--head);text-transform:uppercase}
+#ov .x{background:transparent;border:1px solid var(--line);color:var(--ink);width:28px;height:28px;cursor:pointer}
+#ov .sm{color:var(--mut);padding:0 12px 6px}#ov .sec{padding:10px 12px;border-top:1px solid var(--line)}
+#ov input{background:#0c0c0c;border:1px solid var(--line);color:var(--ink);font:400 13px var(--mono);padding:5px 6px;width:90px}
+#ov table{width:100%;border-collapse:collapse;margin-top:8px}#ov th{color:var(--mut);text-align:left;font-weight:400;text-transform:uppercase;padding:4px}#ov td{padding:4px;border-top:1px solid var(--line)}
+#ov .lk button{background:transparent;border:1px solid var(--line);color:var(--ink);font:400 11px var(--mono);padding:5px 8px;cursor:pointer}
+#ov .pos{color:var(--lime)}#ov .neg{color:var(--bad)}
+#xv{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:20;align-items:center;justify-content:center;padding:16px}
+#xv.show{display:flex}#xv .ovb{background:var(--panel);border:1px solid var(--line);width:min(560px,100%);max-height:90vh;overflow:auto;font:400 12px var(--mono);color:var(--ink)}
+#xv .sh{display:flex;justify-content:space-between;padding:12px}#xv .sev{font:700 22px var(--head);text-transform:uppercase}
+#xv .x{background:transparent;border:1px solid var(--line);color:var(--ink);width:28px;height:28px;cursor:pointer}
+#xv .sm{color:var(--mut);padding:0 12px 6px}#xv .sec{padding:10px 12px;border-top:1px solid var(--line)}
+#xv input{background:#0c0c0c;border:1px solid var(--line);color:var(--ink);font:400 13px var(--mono);padding:5px 6px;width:90px}
+#xv table{width:100%;border-collapse:collapse;margin-top:8px}#xv th{color:var(--mut);text-align:left;font-weight:400;text-transform:uppercase;padding:4px}#xv td{padding:4px;border-top:1px solid var(--line)}
+#xv .lk button{background:transparent;border:1px solid var(--line);color:var(--ink);font:400 11px var(--mono);padding:5px 8px;cursor:pointer}
+#xv .pos{color:var(--lime)}#xv .neg{color:var(--bad)}
+#chains .chb{background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:12px}#chains .cha{border:1px solid var(--lime);background:#1a2208;padding:10px;margin:8px 0}#chains .chw{border:1px solid var(--warn);padding:10px;margin:8px 0;color:var(--warn)}#chains .chd{border:1px solid var(--lime);padding:10px;margin:8px 0;color:var(--lime)}#chains .chb button{margin:6px 6px 0 0}#chains .net{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}#chains .net b{white-space:nowrap}#xv .ovb td b{font-weight:700}#xv .lf label{display:inline-block;margin:0 10px 6px 0}
+@media (max-width:560px){.bet{grid-template-columns:1fr auto auto}.bet .bk{grid-column:1/-1}.row .lab{min-width:100%}.filters::after{right:-6px}}
+
+.xp{display:inline-block;background:#06202b;color:#4fd8ff;border:1px solid #4fd8ff;font:700 10px var(--mono);letter-spacing:.06em;padding:1px 6px;margin:0 0 4px}
+.xl{display:block;margin:2px 0}.xl.xt{color:var(--mut);margin-top:4px}.xk{color:#4fd8ff;font-weight:700}
+.ol{min-width:0}
+#board{margin:0 0 12px}
+#board .bs{font:400 11px var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}#board .bs b{color:var(--lime)}#board .bs .x{color:var(--bad)}
+#board .brw{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:8px 10px;margin:0 0 6px;border:1px solid var(--line);border-left:3px solid var(--lime);background:#101010;cursor:pointer}
+#board .brw.bad{border-left-color:var(--warn);opacity:.7}
+#board .brw .bpc{font:700 22px var(--head);color:var(--lime);min-width:64px}#board .brw.bad .bpc{color:var(--warn)}
+#board .brw .bnm{font:700 13px/1.25 var(--mono);word-break:break-word;min-width:0}#board .brw .bnm small{display:block;font-weight:400;color:var(--mut);font-size:11px;margin-top:2px}
+#board .brw .bnm small.soon{color:var(--warn);font-weight:700}
+#pinbox{margin:0 0 16px}
+#pinbox .pbh{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 20px var(--head);text-transform:uppercase;margin:0 0 8px}
+#pinbox .pbe{display:none;color:var(--mut);font:400 12px/1.5 var(--mono);padding:6px 0}
+#pinbox.empty{display:none}
+#pinbox .pbt{display:none}
+#pinbox.col #chains,#pinbox.col #pins{display:none}
+#chains .hd2{font:700 18px var(--head);text-transform:uppercase;margin:8px 0 4px}
+#pbjump{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:12;background:var(--lime);color:var(--limeink);border:0;font:700 15px var(--mono);padding:12px 14px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#pbjump.alert{background:var(--warn);animation:pbp 1s infinite alternate}
+@keyframes pbp{to{filter:brightness(1.3)}}
+@media (max-width:1419px){#pinbox .pbt{display:inline-block}}
+@media (min-width:1420px){
+ #pbjump{display:none!important}
+ #pinbox,#pinbox.empty{display:block;position:fixed;left:16px;top:28px;bottom:28px;width:calc((100vw - 880px)/2 - 40px);margin:0;overflow:auto;background:#0b0b0b;border:1px solid var(--line);padding:10px;z-index:5}
+ #pinbox.empty .pbe{display:block}
+ #pinbox .card{padding:10px;border-left-width:3px}
+ #pinbox .ev{font-size:17px}#pinbox .pct{font-size:18px;padding:4px 7px}
+ #pinbox .bet{grid-template-columns:1fr auto auto;gap:6px}#pinbox .bet .bk{grid-column:1/-1}#pinbox .bet .st{min-width:0}
+}
+html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
+@media (max-width:640px){
+ body{overflow-x:hidden}
+ .wrap{padding:14px 10px calc(76px + env(safe-area-inset-bottom))}
+ header{justify-content:flex-start;margin-bottom:12px}
+ .status{flex-wrap:wrap;row-gap:6px}
+ .tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+ .tab{flex:0 0 auto;font-size:17px;padding:12px 13px;white-space:nowrap}
+ .filters{padding:12px}
+ .chip{padding:9px 12px;font-size:12px;min-height:38px}
+ input[type=number],input[type=text],select,input[type=password],#side input,#ov input,#xv input,#adm input{font-size:16px}
+ #side input{width:92px}#side input.k{width:70px}
+ .card{padding:12px}.ev{font-size:21px}.pct{font-size:22px;padding:6px 9px}
+ .bet .st{min-width:0}
+ #side.show{max-height:90vh;padding-bottom:env(safe-area-inset-bottom)}
+ #side .sh{position:sticky;top:0;background:var(--panel);z-index:2}
+ #side .x,#ov .x,#xv .x{width:42px;height:42px}
+ #side .lk a,#side .lk button,#side .seg button{padding:10px;font-size:12px}
+ #ov,#xv{padding:0;align-items:flex-end}#ov .ovb,#xv .ovb{width:100%;max-height:92vh}
+ #ov table,#xv table{display:block;overflow-x:auto}
+ #ov input,#xv input{width:78px}
+ #adm{padding:10px 8px}#adm .box{padding:14px 10px}
+ .toast{bottom:calc(80px + env(safe-area-inset-bottom));max-width:92vw;text-align:center}
+ #chains .chb button{min-height:42px}
+ #pbjump{bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="lock" class="card" style="display:none">
+    <div class="ev">Доступ по подписке</div>
+    <div class="meta" style="margin:0 0 14px">Введите личный код доступа. Его выдаёт администратор в Telegram-боте: меню → «Сайт».</div>
+    <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;font-size:16px;letter-spacing:1px;margin-bottom:12px">
+    <button class="go" id="codeBtn">Войти</button>
+    <div id="lockErr" class="warn" style="margin-top:10px"></div>
+  </div>
+  <div id="app">
+  <header>
+    <div class="status"><span id="dot" class="dot dead"></span><span id="st">загрузка…</span><button class="chip" id="ntbtn" type="button" style="margin-left:10px">🔔</button><button class="chip" id="calcbtn" type="button" style="margin-left:6px;border-color:#b9ff2e;color:#b9ff2e;font-weight:700" title="Live калькулятор вилок: Ctrl+клик по коэффициенту на экране. Нужна программа ArbCalc на ПК">📡 Live калькулятор вилок</button><button class="chip" id="sndbtn" type="button" style="margin-left:6px">🔊 звук</button><button class="chip" id="xvopen" type="button" style="margin-left:6px">Σ Экспресс</button><button class="chip" id="ovopen" type="button" style="margin-left:6px">Σ Перекрытие</button><button class="chip" id="logout2" type="button" style="margin-left:6px">⎋ Выйти</button></div>
+  </header>
+  <div id="banner"></div>
+  <div class="tabs">
+    <button class="tab on" data-m="cash">Денежные</button>
+    <button class="tab" data-m="freebet">Фрибет</button>
+    <button class="tab" data-m="tunnel">Тоннели</button>
+    <button class="tab" data-m="express">Денежные экспрессы</button>
+    <button class="tab" data-m="expfb">Экспресс-фрибет</button>
+  </div>
+  <div class="filters">
+    <div class="row" id="xbrow" style="display:none"><span class="lab">Мой банк, ₽</span><input id="xbank" type="number" min="100" step="100" style="width:110px"><span id="xbp" class="row"></span><span class="meta" style="margin:0">всего денег на все ставки цепочки; ставки считаются сами</span></div>
+    <div class="row"><span class="lab">Прибыль, %</span><span class="meta" style="margin:0">от</span><input id="minp" type="number" step="any" value="0" placeholder="любая"><span class="meta" style="margin:0">до</span><input id="maxp" type="number" step="0.1" placeholder="∞"></div>
+    <div class="row"><span class="lab">Быстро</span><span id="pp" class="row"></span></div>
+    <div class="row"><span class="lab">Сортировка</span>
+      <select id="sort"><option value="time">по времени матча</option><option value="pct">по прибыли</option></select></div>
+    <div class="row"><span class="lab" id="l1">1-я БК</span><span id="f1" class="row"></span></div>
+    <div class="row"><span class="lab" id="l2">2-я БК</span><span id="f2" class="row"></span></div>
+    <div class="row"><span class="lab">Когда</span><button class="chip" id="today">Только сегодня</button><span class="meta" id="count"></span><button class="chip" id="admopen2" style="margin-left:auto">⚙ Настройки парсера</button><button class="chip" id="reset">Сбросить фильтры</button></div>
+  </div>
+  <div id="ov" role="dialog" aria-label="Калькулятор перекрытия"><div class="ovb">
+  <div class="sh"><div class="sev" style="cursor:default">Перекрытие</div><button class="x" id="ovx" type="button">✕</button></div>
+  <div class="sm">Цепочка одиночных ставок: каждая следующая перекрывает все прошлые проигрыши и цель N1</div>
+  <div class="sec"><div class="lf"><label>Цель N1, ₽ <input class="big" id="ovn" type="number" min="1" step="100"></label></div>
+   <table id="ovt"></table><div class="lk" style="margin-top:8px"><button id="ova" type="button">+ шаг</button><button id="ovd" type="button">− шаг</button></div></div>
+  <div class="sec" id="ovs"></div>
+  <div class="sm" style="padding:8px 12px 12px">Формулы: S = N / (K − 1); следующее N = N + S. Матчи цепочки должны идти друг за другом: между окончанием предыдущего и началом следующего минимум 30 минут. Это не вилка: если все шаги проиграют, потеряете сумму всех ставок.</div>
+</div></div>
+<div id="xv" role="dialog" aria-label="Калькулятор экспресс-вилки"><div class="ovb">
+  <div class="sh"><div class="sev" style="cursor:default">Экспресс-вилка</div><button class="x" id="xvx" type="button">✕</button></div>
+  <div class="sm">Экспресс из 2–3 событий в одной БК + одиночные ставки на противоположный исход каждого события в других БК. Одиночные ставятся по очереди: следующая — только если предыдущая проиграла.</div>
+  <div class="sec"><div class="lf"><label>Ставка на экспресс, ₽ <input class="big" id="xve" type="number" min="1" step="100"></label><label>Бонус БК, % <input id="xvb" type="number" min="0" step="1"></label></div>
+   <table id="xvt"></table><div class="lk" style="margin-top:8px"><button id="xva" type="button">+ событие</button><button id="xvd" type="button">− событие</button></div></div>
+  <div class="sec" id="xvs"></div>
+  <div class="sm" style="padding:8px 12px 12px">Как работает: 1) ставим экспресс (К = произведение коэффициентов ног × бонус). 2) На 1-м событии ставим S1 против ноги. Выиграла — экспресс мёртв, S1 покрыла его и прибыль. 3) Проиграла — идём ко 2-му событию и ставим S2, которая перекрывает экспресс + S1 + прибыль. И так далее. 4) Проиграли все одиночные — значит все ноги зашли и выигрывает экспресс. Формулы: Sᵢ = (E + ΣS₍ⱼ<ᵢ₎ + P) / (wᵢ − 1); P = (E·(K−1) − Σa) / (1 + Σb). События должны идти друг за другом (минимум 30 мин между концом одного и началом следующего). Банк растёт быстро — следите за лимитами БК.</div>
+</div></div>
+  <aside id="side" aria-label="Калькулятор вилки"></aside>
+  <aside id="pinbox" class="empty" aria-label="Закреплённое"><div class="pbh"><span>📌 Табло</span><button class="chip pbt" id="pbtog" type="button">свернуть</button></div>
+   <div id="board"></div>
+   <div class="pbe">Табло пустое. Здесь будут закреплённые вилки (обычные, фрибетные, экспрессы) и ваши цепочки. Нажмите «📌 сохранить» в карточке вилки или «Зафиксировать цепочку» в калькуляторе.</div>
+   <div id="chains"></div><div id="pins"></div></aside>
+  <button id="pbjump" type="button" style="display:none">📌</button>
+  <div id="list"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="foot"><a href="#" id="logout">Сменить код</a><span class="sep"> · </span><a href="#" id="admopen">Настройки парсера</a></div>
+  <div id="adm" role="dialog" aria-label="Настройки парсера"><div class="box">
+    <h3>Настройки парсера</h3>
+    <div class="sm">Для администратора. Отдельно для фрибетных и денежных вилок: коэффициент ставки на каждой БК будет в заданных границах; пусто = без ограничения. Телефон подхватывает настройки за ~30 секунд и сразу пересчитывает вилки.</div>
+    <div class="row"><span class="lab">Токен GitHub</span><input id="admtok" type="password" autocomplete="off" placeholder="github_pat_…" style="width:100%;max-width:340px"></div>
+    <div class="sm">Токен только на этот репозиторий, право Contents: Read and write. Хранится в этом браузере и отправляется только в GitHub.</div>
+    <div class="row" style="margin-top:12px"><span class="lab">Бонус БК на экспресс, %</span><input id="admboost" placeholder="fonbet:10, winline:5" style="width:260px"></div>
+    <div class="row" style="margin-top:12px"><span class="lab">Горизонт матчей</span><select id="admdays"><option value="">как в config.json</option><option value="1">1 день</option><option value="2">2 дня</option><option value="3">3 дня</option><option value="4">4 дня</option><option value="5">5 дней</option><option value="7">7 дней</option></select></div>
+    <div class="sm">На сколько дней вперёд искать вилки (у всех БК и всех телефонов). Больше дней — больше вилок, но цикл дольше; Бетсити отдаёт максимум 3 дня.</div>
+    <div class="row" style="margin-top:12px"><button class="chip on" id="admtf">Фрибет</button><button class="chip" id="admtc">Денежные</button></div>
+    <div class="hd"><span>БК</span><span>Коэф. от</span><span>Коэф. до</span></div>
+    <div id="admrows"></div>
+    <div class="acts"><button class="chip on" id="admsave">Сохранить на телефон</button><button class="chip" id="admload">Загрузить текущие</button><button class="chip" id="admclear">Очистить всё</button><button class="chip" id="admclose" style="margin-left:auto">Закрыть</button></div>
+    <div class="sm" id="admst"></div>
+    <h3 style="margin-top:22px;font-size:18px">Телефоны</h3>
+    <div class="sm">Новый телефон ставится одной командой, появляется здесь сам. Выберите ему БК и нажмите «Старт».</div>
+    <div id="phl"></div>
+    <div class="acts"><button class="chip" id="phref">Обновить список</button><button class="chip on" id="phsave">Сохранить назначения</button></div>
+    <div class="sm" id="phst"></div>
+  </div></div></div>
+  </div>
+</div>
+<script>
+const MSK="Europe/Moscow",POLL=(()=>{try{return localStorage.getItem("arbadm")?75000:120000}catch(e){return 120000}})(),STALE=300;
+let DATA=null,mode="cash",bk1=new Set(),bk2=new Set(),today=false,amounts={},minp={cash:0,freebet:0,tunnel:0,express:-1e9,expfb:0},maxp={cash:0,freebet:0,tunnel:0,express:0,expfb:0};
+const PRESET0={cash:[-10,-5,-3,-2,-1,0,0.5,1,2,3,5,10],freebet:[10,20,30,40,60,70,80,100,110,200,1000],tunnel:[-10,-5,-3,-2,-1,0,1,2,3,5,10],express:[-10,-5,-3,0,1,2,3,5,10],expfb:[10,20,30,40,60,70,80,100,200]};
+let PRESET={cash:PRESET0.cash.slice(),freebet:PRESET0.freebet.slice(),tunnel:PRESET0.tunnel.slice(),express:PRESET0.express.slice(),expfb:PRESET0.expfb.slice()};
+try{const q=JSON.parse(localStorage.getItem("arbpre")||"{}");for(const m of["cash","freebet","tunnel","express","expfb"])if(Array.isArray(q[m])&&q[m].length)PRESET[m]=q[m].map(Number).filter(x=>isFinite(x))}catch(e){}
+const ANY=-1e9;
+try{const s=JSON.parse(localStorage.getItem("arbf")||"{}");mode=s.mode||mode;today=!!s.today;bk1=new Set(s.bk1||[]);bk2=new Set(s.bk2||[]);
+  minp=Object.assign(minp,s.minp&&typeof s.minp==="object"?s.minp:{});maxp=Object.assign(maxp,s.maxp&&typeof s.maxp==="object"?s.maxp:{});document.getElementById("sort").value=s.sort||"time";amounts=s.amounts||{}}catch(e){}
+function save(){try{localStorage.setItem("arbf",JSON.stringify({mode,today,bk1:[...bk1],bk2:[...bk2],minp,maxp,sort:document.getElementById("sort").value,amounts}))}catch(e){}}
+function repoPath(){
+  const q=new URLSearchParams(location.search).get("repo");if(q)return q;
+  const m=location.hostname.match(/^(.+)\.github\.io$/);const p=location.pathname.split("/").filter(Boolean)[0];
+  return m&&p?m[1]+"/"+p:null}
+const REPO=repoPath(),BR=new URLSearchParams(location.search).get("branch")||"data";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=x=>Math.round(x).toLocaleString("ru-RU")+" ₽";
+function oHtml(b){if(!b.lg||!b.lg.length)return esc(b.o);
+  return `<span class="xp">ЭКСПРЕСС · ${b.lg.length} ${b.lg.length<5?"ноги":"ног"}</span>`+b.lg.map((l,i)=>`<span class="xl">${i+1}) ${esc(l.h)} — ${esc(l.a)}: ${esc(l.o)} <b class="xk">@${l.k.toFixed(2)}</b></span>`).join("")+`<span class="xl xt">общий кф: ${b.lg.map(l=>`<b class="xk">${l.k.toFixed(2)}</b>`).join(" × ")} = <b class="xk">${b.k.toFixed(2)}</b></span>`}
+function oShort(b){return b.lg&&b.lg.length?"экспресс "+b.lg.map(l=>"@"+l.k.toFixed(2)).join("×"):esc(b.o)}
+const stk=(b,v)=>(b.bk==="polymarket"||b.bk==="onewin")&&DATA&&DATA.usd?"$"+(v/DATA.usd).toFixed(2)+" · "+money(v):money(v);
+const dayKey=t=>new Date(t*1000).toLocaleDateString("sv-SE",{timeZone:MSK});
+function when(t){
+  const d=new Date(t*1000),hm=d.toLocaleTimeString("ru-RU",{timeZone:MSK,hour:"2-digit",minute:"2-digit"});
+  const diff=t-Date.now()/1000,dd=dayKey(t)===dayKey(Date.now()/1000)?"сегодня":dayKey(t)===dayKey(Date.now()/1000+86400)?"завтра":d.toLocaleDateString("ru-RU",{timeZone:MSK,day:"2-digit",month:"2-digit"});
+  let rel="";if(diff>0){const h=Math.floor(diff/3600),m=Math.floor(diff%3600/60);rel=h?` · через ${h} ч ${m} мин`:` · через ${m} мин`}
+  return `${dd}, ${hm} МСК${rel}`}
+const ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const normCode=s=>[...String(s).toUpperCase()].filter(c=>ABC.includes(c)).join("");
+const enc=new TextEncoder();
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const cat=(...a)=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const sha=async b=>new Uint8Array(await crypto.subtle.digest("SHA-256",typeof b==="string"?enc.encode(b):b));
+async function ctr(key,iv,data){const k=await crypto.subtle.importKey("raw",key,"AES-CTR",false,["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt({name:"AES-CTR",counter:iv,length:64},k,data))}
+async function openDoc(doc,code){
+  const id=hex(await sha("id:"+code)).slice(0,16),e=(doc.keys||{})[id];
+  if(!e)throw new Error("nokey");
+  const K=await ctr(await sha("wrap:"+code),unb64(e.n),unb64(e.w));
+  const iv=unb64(doc.iv),ct=unb64(doc.ct);
+  const mk=await crypto.subtle.importKey("raw",await sha(cat(enc.encode("mac"),K)),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+  if(!await crypto.subtle.verify("HMAC",mk,unb64(doc.mac),cat(iv,ct)))throw new Error("badmac");
+  const plain=await ctr(K,iv,ct);
+  const text=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("deflate"))).text();
+  return JSON.parse(text)}
+let MEMCODE="";
+function getCode(){if(MEMCODE)return MEMCODE;try{return localStorage.getItem("arbcode")||""}catch(e){return""}}
+function setCode(c){MEMCODE=c;try{c?localStorage.setItem("arbcode",c):localStorage.removeItem("arbcode")}catch(e){}}
+function showLock(msg){document.getElementById("app").style.display="none";document.getElementById("lock").style.display="";document.getElementById("lockErr").textContent=msg||"";DATA=null}
+function showApp(){document.getElementById("lock").style.display="none";document.getElementById("app").style.display=""}
+async function tryCode(){
+  const c=normCode(document.getElementById("code").value);
+  if(c.length!==20){document.getElementById("lockErr").textContent="Код состоит из 20 символов: 4 группы по 5.";return}
+  setCode(c);await load()}
+document.getElementById("codeBtn").onclick=tryCode;
+document.getElementById("code").onkeydown=e=>{if(e.key==="Enter")tryCode()};
+document.getElementById("logout").onclick=e=>{e.preventDefault();setCode("");showLock("")};
+document.getElementById("logout2").onclick=()=>{setCode("");showLock("")};
+async function load(){
+  if(!REPO){showApp();document.getElementById("list").innerHTML='<div class="msg">Не удалось определить репозиторий. Откройте страницу так: адрес/?repo=логин/репозиторий</div>';return}
+  let raw;
+  try{
+    const r=await repoJson("arbs.json");
+    if(!r.ok)throw new Error(r.status);
+    raw=await r.json();
+  }catch(e){
+    if(!DATA&&document.getElementById("lock").style.display==="none"){showApp();document.getElementById("banner").innerHTML=`<div class="banner">Не удалось загрузить данные (${esc(e.message)}). Пробую снова…</div>`}
+    else if(DATA)document.getElementById("banner").innerHTML=`<div class="banner">Не удалось обновить данные (${esc(e.message)}). Пробую снова…</div>`;
+    return}
+  if(raw.v===2){
+    const code=getCode();
+    if(!code){showLock("");return}
+    try{DATA=await openDoc(raw,code)}
+    catch(e){
+      if(e.message==="nokey"){setCode("");showLock("Доступа нет: код неверный, подписка закончилась или админ отключил доступ. Если подписка продлена, подождите пару минут и введите код снова.")}
+      else showLock("Не удалось расшифровать данные ("+e.message+"). Обновите страницу.");
+      return}
+  }else DATA=raw;
+  showApp();render();adminUI()}
+function names(){return DATA?DATA.bk:{}}
+function chips(id,set,list,cnt){
+  const el=document.getElementById(id);
+  el.innerHTML=Object.entries(list).map(([k,v])=>`<button class="chip${set.has(k)?" on":""}${cnt[k]?"":" zero"}" data-k="${k}">${esc(v)} · ${cnt[k]||0}</button>`).join("");
+  el.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{const k=b.dataset.k;set.has(k)?set.delete(k):set.add(k);save();render()})}
+let XB=2000;try{XB=parseFloat(localStorage.getItem("arbxbank"))||2000}catch(e){}
+function isCh(a){return !!(a&&a.ex&&a.ex.chain&&a.mode==="cash")}
+function chainR(k){let sa=0,sb=0;const A=[],B=[];for(let i=1;i<k.length;i++){const d=k[i]-1;if(!(d>0))return null;const a=(1+sa)/d,b=(1+sb)/d;A.push(a);B.push(b);sa+=a;sb+=b}
+  const p=(k[0]-1-sa)/(1+sb);return{p,r:A.map((a,i)=>a+B[i]*p)}}
+function chainE(a,bank){const c=chainR(a.bets.map(b=>b.k));return c?bank/(1+c.r.reduce((x,y)=>x+y,0)):bank}
+function calc(a,amount){
+  if(isCh(a)){const c=chainR(a.bets.map(b=>b.k));if(c){const rows=[amount,...c.r.map(r=>r*amount)],bank=rows.reduce((x,y)=>x+y,0),profit=c.p*amount;return{rows,profit,pct:profit/bank*100}}}
+  const st=a.bets;
+  if(a.mode==="cash"){const pay=amount*st[0].k;const rows=st.map(b=>pay/b.k);const tot=rows.reduce((x,y)=>x+y,0);return{rows,profit:pay-tot,pct:(pay-tot)/tot*100}}
+  const t=amount*(st[0].k-1);const rows=[amount,...st.slice(1).map(b=>t/b.k)];const hedge=rows.slice(1).reduce((x,y)=>x+y,0);
+  return{rows,profit:t-hedge,pct:(t-hedge)/amount*100}}
+let NT={on:true};try{NT.on=localStorage.getItem("arbnt")!=="0"}catch(e){}
+function ntUI(){const b=document.getElementById("ntbtn");if(!b)return;const den="Notification" in window&&Notification.permission==="denied";b.textContent=NT.on?(den?"🔔 без всплывающих":"🔔 вкл"):"🔕 выкл";b.title=den?"Всплывающие уведомления запрещены в настройках браузера; звук и вибрация работают":"Уведомления о шагах цепочек и закреплённых вилках"}
+let SND=true;try{SND=localStorage.getItem("arbsnd")!=="0"}catch(e){}
+function chime(){if(!SND)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),t=c.currentTime;[[660,0],[880,.14],[1320,.28]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.22,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.22);o.start(t+d);o.stop(t+d+.25)});setTimeout(()=>{try{c.close()}catch(e){}},900)}catch(e){}try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function sndUI(){const b=document.getElementById("sndbtn");if(b)b.textContent=SND?"🔊 звук":"🔇 звук"}
+function roleOf(a,i){const n=a.bets.length,L=(a.ex&&a.ex.legs)||[];
+  if(a.mode==="freebet"){return i===0?{c:"g",t:"ФРИБЕТ СЮДА",w:"ставим сейчас, до старта: "+when(a.start)}:{c:"o",t:"ПРОТИВ — ДЕНЬГАМИ",w:"ставим сейчас, до старта: "+when(a.start)}}
+  if(isCh(a)){if(i===0)return{c:"g",t:"ЭКСПРЕСС",w:"ставим сейчас, до старта первого матча: "+when(a.start)};
+    const lg=L[i-1]||{};return{c:"o",t:"ПЕРЕКРЫТИЕ №"+i,w:i===1?"ставим сейчас, до старта «"+(lg.h||"")+"»: "+when(lg.start):"ТОЛЬКО если №"+(i-1)+" проиграла: после матча №"+(i-1)+", до старта «"+(lg.h||"")+"»: "+when(lg.start)}}
+  if(a.ex&&a.ex.all)return{c:"g",t:"ЭКСПРЕСС "+(i+1)+" ИЗ "+n,w:"ставим ВСЕ сейчас, до старта: "+when(a.start)};
+  return{c:"g",t:"СТАВКА "+(i+1),w:"ставим сейчас, до старта: "+when(a.start)}}
+function legendHtml(a){return a.mode==="freebet"?'<div class="rleg"><span class="rt g">ЗЕЛЁНЫЙ</span> БК, где стоит фрибет · <span class="rt o">ОРАНЖЕВЫЙ</span> БК, где ставим деньги против</div>':isCh(a)?'<div class="rleg"><span class="rt g">ЗЕЛЁНЫЙ</span> экспресс · <span class="rt o">ОРАНЖЕВЫЙ</span> перекрытия (одиночные по очереди)</div>':""}
+function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{try{o.stop();c.close()}catch(e){}},350)}catch(e){}}
+function notify(title,body){try{toast(body)}catch(e){}
+  if(!NT.on)return;
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}beep();
+  try{if("Notification" in window&&Notification.permission==="granted"){const o={body,tag:"arb"+Date.now()};
+    const fb=()=>{try{new Notification(title,o)}catch(e){}};
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification(title,o):fb()).catch(fb);else fb()}}catch(e){}}
+document.getElementById("ntbtn").onclick=async()=>{
+  if(NT.on&&"Notification" in window&&Notification.permission==="granted"){NT.on=false}
+  else{NT.on=true;try{if("Notification" in window&&Notification.permission==="default")await Notification.requestPermission()}catch(e){}}
+  try{localStorage.setItem("arbnt",NT.on?"1":"0")}catch(e){}ntUI();if(NT.on)notify("Уведомления включены","Так будут приходить напоминания о шагах цепочек")};
+ntUI();
+document.getElementById("calcbtn").onclick=async()=>{
+  const B="http://127.0.0.1:8765/open?win=mini&n=2&mode=cash",btn=document.getElementById("calcbtn"),t0=btn.textContent;
+  const ping=async()=>{try{await fetch(B,{mode:"no-cors",cache:"no-store"});return true}catch(e){return false}};
+  if(await ping())return;                                   // программа уже запущена — она открыла окошко
+  btn.textContent="⏳ запускаю ArbCalc…";
+  try{const f=document.createElement("iframe");f.style.display="none";f.src="arbcalc://start";document.body.appendChild(f);setTimeout(()=>f.remove(),3000)}catch(e){}
+  for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,1000));if(await ping()){btn.textContent=t0;return}}
+  btn.textContent=t0;
+  alert("Программа ArbCalc не запустилась.\n\nЗапустите на ПК ArbCalc.bat (или один раз Install_Link.bat — тогда кнопка будет запускать её сама). Пока открою калькулятор без считывания экрана.");
+  window.open("calc.html?mini=1","arbcalc","popup,width=700,height=200,left=200,top=0");
+};
+document.getElementById("sndbtn").onclick=()=>{SND=!SND;try{localStorage.setItem("arbsnd",SND?"1":"0")}catch(e){}sndUI();chime()};sndUI();
+let CHANY=false;
+function pbSync(){const box=document.getElementById("pinbox"),nP=Object.keys(PIN).length,nC=Object.keys(CH).length,jb=document.getElementById("pbjump");
+  box.classList.toggle("empty",!nP&&!nC);
+  const gone=Object.values(PIN).some(p=>p.n1);
+  jb.style.display=(nP||nC)?"":"none";jb.textContent="📌 "+(nP+nC);jb.classList.toggle("alert",CHANY||gone);
+  document.getElementById("pbtog").textContent=box.classList.contains("col")?"развернуть":"свернуть"}
+document.getElementById("pbtog").onclick=()=>{const b=document.getElementById("pinbox");b.classList.toggle("col");try{localStorage.setItem("arbpbcol",b.classList.contains("col")?"1":"0")}catch(e){}pbSync()};
+try{if(localStorage.getItem("arbpbcol")==="1")document.getElementById("pinbox").classList.add("col")}catch(e){}
+document.getElementById("pbjump").onclick=()=>{const b=document.getElementById("pinbox");b.classList.remove("col");pbSync();b.scrollIntoView({behavior:"smooth",block:"start"})};
+function pinWatch(){const now=Date.now()/1000;let ch=false;
+  for(const id in PIN){const p=PIN[id],a=p.a,live=!!(DATA&&DATA.arbs.some(x=>x.id===id&&!x.stale)),nm=a.home+" — "+a.away;
+    if(!live&&!p.n1){p.n1=1;ch=true;notify("Закреплённая вилка","⚠ Пропала из расчёта: "+nm)}else if(live&&p.n1){p.n1=0;ch=true}
+    if(a.start>now&&a.start-now<600&&!p.n2){p.n2=1;ch=true;notify("Закреплённая вилка","Через "+Math.max(1,Math.round((a.start-now)/60))+" мин старт: "+nm+" — перепроверьте коэффициенты")}
+    if(live){if(p.pct0===undefined){p.pct0=a.pct;ch=true}else if(Math.abs(a.pct-p.pct0)>=0.5){notify("Закреплённая вилка",nm+": "+p.pct0.toFixed(1)+"% → "+a.pct.toFixed(1)+"%");p.pct0=a.pct;ch=true}}}
+  if(ch)savePin()}
+let CH={};try{CH=JSON.parse(localStorage.getItem("arbchains")||"{}")||{}}catch(e){}
+function chSave(){try{localStorage.setItem("arbchains",JSON.stringify(CH))}catch(e){}}
+function chW(c,i){const a=DATA&&DATA.arbs.find(x=>x.id===c.arbId);return a&&a.bets[i]&&a.bets[i].k>1?a.bets[i].k:c.k[i]}
+function chRest(c,i,wnow){const n=c.k.length-1,E=c.s[0],K=c.k[0];let prev=0;for(let j=1;j<i;j++)prev+=c.s[j];
+  const base=E+prev;let sa=0,sb=0;const A=[],B=[];
+  for(let j=i;j<=n;j++){const w=j===i&&wnow>1?wnow:chW(c,j),d=w-1;if(!(d>0))return null;const a=(base+sa)/d,b=(1+sb)/d;A.push(a);B.push(b);sa+=a;sb+=b}
+  const p=(E*(K-1)-prev-sa)/(1+sb);return{p,s:A.map((a,j)=>a+B[j]*p)}}
+function chAct(c,i,act){const n=c.k.length-1;
+  if(act==="placed"){c.st[i]="placed";chime()}
+  else if(act==="won"){c.st[i]="won";c.st[0]="lost";for(let j=i+1;j<=n;j++)c.st[j]="skip";c.done="single"}
+  else if(act==="lost"){c.st[i]="lost";if(i<n)c.st[i+1]="todo";else{c.st[0]="won";c.done="express"}}}
+function chFix(a){const st=cst(a),r=compute(a,st);
+  if(!r.ch||r.bad||!(st.val>0)){toast("Сначала введите банк");return}
+  const nm=names(),id="c"+Date.now();
+  CH[id]={id,arbId:a.id,created:Date.now()/1000,k:r.k.slice(),s:r.s.slice(),p:Math.min(...r.nets),bank:r.cost,
+    nm:a.bets.map(b=>nm[b.bk]||b.bk),o:a.bets.map(b=>b.o),legs:a.ex.legs.map(l=>({h:l.h,a:l.a,start:l.start,end:l.end||l.start+7200})),
+    st:r.s.map((_,i)=>i<2?"todo":"later"),nf:{},done:""};
+  chSave();try{if(NT.on&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission().then(ntUI)}catch(e){}
+  toast("Цепочка зафиксирована — смотрите блок «Мои цепочки» вверху");chime();chRender();renderSide(true)}
+function chAlerts(c){const now=Date.now()/1000,out=[],n=c.k.length-1;if(c.done)return out;
+  for(let i=1;i<=n;i++){const lg=c.legs[i-1];
+    if(c.st[i]==="todo"&&i>=2)out.push({key:"todo"+i,text:"Ставьте шаг "+i+" — матч "+lg.h+" — "+lg.a+" стартует "+when(lg.start)});
+    if(c.st[i]==="placed"&&now>lg.end)out.push({key:"late"+i,text:"Матч "+lg.h+" — "+lg.a+" должен был закончиться — отметьте результат"})}
+  return out}
+function chNotify(){let ch=false;for(const id in CH){const c=CH[id];for(const al of chAlerts(c)){if(c.nf[al.key])continue;c.nf[al.key]=1;ch=true;
+  notify("Экспресс-вилка",al.text)}}
+  if(ch)chSave()}
+function chRender(){chRender0();pbSync()}
+function chRender0(){const el=document.getElementById("chains"),ids=Object.keys(CH).sort((x,y)=>CH[y].created-CH[x].created);
+  if(!ids.length){el.innerHTML="";CHANY=false;document.title=document.title.replace(/^⚠ /,"");return}
+  const now=Date.now()/1000;let any=false;
+  el.innerHTML='<div class="hd2">⛓ Мои цепочки ('+ids.length+')</div>'+ids.map(id=>{
+    const c=CH[id],n=c.k.length-1;let rows="",box="";
+    for(let i=0;i<=n;i++){const stt=c.st[i],lg=i?c.legs[i-1]:null,ic={todo:"👉",placed:"⏳",won:"✅",lost:"❌",skip:"—",later:"○"}[stt];
+      rows+=`<div class="net"><span>${ic} <b>${i?"Шаг "+i:"Экспресс"}</b> · ${esc(c.nm[i])} · ${esc(c.o[i])} @${c.k[i].toFixed(2)}${lg?`<br><span style="color:var(--mut)">${esc(lg.h)} — ${esc(lg.a)} · ${when(lg.start)}</span>`:""}</span><b>${money(c.s[i])}</b></div>`;
+      if(c.done)continue;
+      if(stt==="todo"){
+        if(i<2)box+=`<div class="cha">👉 Поставьте ${i?"шаг 1":"экспресс"}: <b>${esc(c.nm[i])}</b> · ${esc(c.o[i])} @${c.k[i].toFixed(2)} · <b>${money(c.s[i])}</b><br><button class="chip" data-ch="${id}" data-i="${i}" data-act="placed">✓ Поставил</button></div>`;
+        else{any=true;const w=chW(c,i),r=chRest(c,i,w),mn=Math.round((lg.start-now)/60);
+          box+=`<div class="cha">⚡ <b>СТАВЬТЕ ШАГ ${i} СЕЙЧАС</b> — шаг ${i-1} проиграл, экспресс жив.<br><b>${esc(c.nm[i])}</b> · ${esc(c.o[i])} @${w.toFixed(2)}${Math.abs(w-c.k[i])>0.004?` (было ${c.k[i].toFixed(2)})`:""} · сумма <b>${r?money(Math.round(r.s[0])):money(c.s[i])}</b>${r?` · прибыль ≈ ${r.p>=0?"+":""}${money(Math.round(r.p))}`:""}<br>${mn>0?"матч стартует через "+mn+" мин":"⚠ матч уже начался"} (${when(lg.start)})<br><button class="chip" data-ch="${id}" data-i="${i}" data-act="placed">✓ Поставил</button></div>`}}
+      if(stt==="placed"&&i>=1){const late=now>lg.end;if(late)any=true;
+        box+=`<div class="${late?"chw":"sm"}" style="${late?"":"padding:4px 0"}">${late?"⚠ Матч должен был закончиться. ":"Ждём конец матча "+i+" (≈ "+when(lg.end).split(" · ")[0]+"). "}Отметьте результат одиночной ставки шага ${i}:<br><button class="chip" data-ch="${id}" data-i="${i}" data-act="won">Шаг ${i} выиграл</button><button class="chip" data-ch="${id}" data-i="${i}" data-act="lost">Шаг ${i} проиграл</button></div>`}}
+    if(c.done==="single"){const j=c.st.indexOf("won"),sp=c.s.slice(0,j+1).reduce((x,y)=>x+y,0);box=`<div class="chd">✅ Шаг ${j} выиграл — экспресс проигран, остальные ставки НЕ нужны. Прибыль ≈ ${money(Math.round(c.s[j]*c.k[j]-sp))}.</div>`}
+    if(c.done==="express"){const sp=c.s.reduce((x,y)=>x+y,0);box=`<div class="chd">✅ Все одиночные проиграли — экспресс зашёл. Заберите выигрыш в ${esc(c.nm[0])}: ${money(Math.round(c.s[0]*c.k[0]))}. Прибыль ≈ ${money(Math.round(c.s[0]*c.k[0]-sp))}.</div>`}
+    return `<div class="chb"><div class="sm" style="padding:0 0 6px">План: банк ${money(c.bank)} · прибыль ≈ ${c.p>=0?"+":""}${money(Math.round(c.p))}</div>${box}${rows}<button class="chip" data-chdel="${id}">${c.done?"Убрать":"Удалить цепочку"}</button></div>`}).join("");
+  CHANY=any;document.title=(any?"⚠ ":"")+document.title.replace(/^⚠ /,"")}
+document.getElementById("chains").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.chdel){if(!CH[b.dataset.chdel].done&&!confirm("Удалить цепочку? Отслеживание остановится."))return;delete CH[b.dataset.chdel];chSave();chRender();renderSide(true);return}
+  const c=CH[b.dataset.ch];if(!c)return;chAct(c,+b.dataset.i,b.dataset.act);chSave();chRender()});
+setInterval(()=>{chRender();chNotify()},20000);
+let SEL=null,SELA=null,CALC={},SHOWN=60,LASTSIG="";
+let PIN={};try{PIN=JSON.parse(localStorage.getItem("arbpin")||"{}")||{}}catch(e){}
+function savePin(){try{localStorage.setItem("arbpin",JSON.stringify(PIN))}catch(e){}}
+const PIN_GONE=3600;
+function pinSync(){const now=Date.now()/1000;let ch=false;
+  for(const id in PIN){const p=PIN[id],cur=DATA&&DATA.arbs.find(x=>x.id===id);
+    if(cur){p.a=cur;p.seen=now;ch=true}
+    if(p.a.start<now||now-(p.seen||p.saved||now)>PIN_GONE){delete PIN[id];ch=true}}
+  if(ch)savePin()}
+function arbOf(id){return(DATA&&DATA.arbs.find(x=>x.id===id))||(PIN[id]&&PIN[id].a)}
+function leftT(t){const d=Math.round((t-Date.now()/1000)/60);if(d<=0)return"идёт";if(d<60)return d+" мин";if(d<1440)return Math.floor(d/60)+" ч "+(d%60)+" м";return Math.floor(d/1440)+" дн"}
+function renderBoard(){
+  const el=document.getElementById("board"),ids=Object.keys(PIN).sort((x,y)=>PIN[x].a.start-PIN[y].a.start),now=Date.now()/1000;
+  if(!ids.length){el.innerHTML="";return}
+  let ok=0;const rows=ids.map(id=>{const p=PIN[id],a=p.a,live=!!(DATA&&DATA.arbs.some(x=>x.id===id&&!x.stale));if(live)ok++;
+    const soon=a.start-now<600;
+    return `<div class="brw${live?"":" bad"}" data-go="${esc(id)}" role="button" tabindex="0" title="Нажмите, чтобы перейти к карточке"><div class="bpc">${a.pct.toFixed(1)}%</div><div class="bnm">${esc(a.home)} — ${esc(a.away)}<small>${esc(a.league)}${a.mode==="freebet"?" · фрибет":""}${live?"":" · ⚠ не найдена"}</small><small class="${soon?"soon":""}">${when(a.start)}</small></div></div>`}).join("");
+  el.innerHTML=`<div class="bs">закреплено <b>${ids.length}</b> · действуют <b>${ok}</b>${ids.length-ok?` · пропали <span class="x">${ids.length-ok}</span>`:""}</div>`+rows}
+document.getElementById("board").addEventListener("click",e=>{const r=e.target.closest(".brw");if(!r)return;
+  const c=[...document.querySelectorAll("#pins .card")].find(x=>x.dataset.id===r.dataset.go);if(c)c.scrollIntoView({behavior:"smooth",block:"center"})});
+document.getElementById("board").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".brw")){e.preventDefault();e.target.click()}});
+function renderPins(){
+  renderBoard();
+  const el=document.getElementById("pins"),ids=Object.keys(PIN).sort((x,y)=>PIN[x].a.start-PIN[y].a.start),now=Date.now()/1000;
+  el.innerHTML=ids.length?`<div class="hd2">📌 Сохранённые (${ids.length})</div><div class="sm2">Проверяются при каждом обновлении данных. Пропавшие остаются серыми ещё час, потом убираются; начавшиеся матчи убираются сразу.</div>`+ids.map(id=>{
+    const p=PIN[id],live=DATA&&DATA.arbs.some(x=>x.id===id&&!x.stale),m=Math.round((now-(p.seen||now))/60);
+    return card(p.a,live?'<div class="pinst ok">✓ действует, данные свежие</div>':`<div class="pinst bad">⚠ в последнем обновлении не найдена${m>0?" (последний раз видели "+m+" мин назад)":""} — коэффициенты могли измениться</div>`,!live)}).join(""):""}
+function exHtml(a){if(!a.ex)return"";const ch=isCh(a);return `<div class="tn"><b>Экспресс${a.ex.boost?" (бонус БК +"+a.ex.boost+"%)":""}:</b>`+a.ex.legs.map((l,i)=>`<div>${i+1}) ${esc(l.h)} — ${esc(l.a)} · ${when(l.start)}${l.o?" · "+esc(l.o)+" @"+l.k.toFixed(2):""}</div>`).join("")+(a.ex.all?`<div style="margin-top:4px">Ставятся ВСЕ комбинации исходов этих матчей отдельными экспрессами, каждая — в БК с лучшим коэффициентом. Выиграет ровно один экспресс, и прибыль одинакова при любом результате. Ставьте все экспрессы подряд: если какой-то не приняли, покрытие нарушено. Проверьте линии и коэффициенты перед ставкой.</div></div>`:ch?`<div style="margin-top:4px">Ставьте по порядку: сначала экспресс и одиночную на 1-й матч. Одиночную на следующий матч — только если предыдущая проиграла (после окончания матча, до начала следующего). Выиграла любая одиночная — остальные не ставим. Прибыль одинакова при любом исходе. Матчи идут друг за другом, коэффициенты перед ставкой перепроверьте.</div></div>`:`<div style="margin-top:4px">Экспресс играет, только если выиграют все ноги; иначе выигрывает одиночная ставка на противоположный исход проигравшей ноги. Проверьте, что БК разрешает ${a.mode==="freebet"?"фрибет на экспресс":"ставку"} с такими коэффициентами.</div></div>`)}
+const FAMN={TOTAL:"итоговый тотал",IT1:"индивидуальный тотал хозяев",IT2:"индивидуальный тотал гостей"};
+function tnWin(a){const q=a.tn;if(!q)return"";const pre=q.pre?q.pre.replace(/:$/,"")+" · ":"";
+  if(q.t==="total")return `${pre}${FAMN[q.fam]||"тотал"}: обе ставки выигрывают, если итог строго между ${q.l1} и ${q.l2}`;
+  return `${pre}фора: обе ставки выигрывают, если разница (хозяева − гости) строго между ${-q.l1} и ${-q.l2}`}
+function tnBoth(a,c){return c.rows.reduce((s,r,i)=>s+r*a.bets[i].k,0)-c.rows.reduce((x,y)=>x+y,0)}
+function tnHtml(a,c){return a.tn?`<div class="tn"><b>Тоннель.</b> ${esc(tnWin(a))}. Внутри окна: <b data-tnb>+${money(tnBoth(a,c))}</b>, вне окна: <b>${c.profit>=0?"+":""}${money(c.profit)}</b></div>`:""}
+function card(a,st,gone){
+  const amt=amounts[a.id]||(isCh(a)?chainE(a,XB):a.mode==="freebet"?a.base||1000:1000);
+  const c=calc(a,amt);
+  const names_=names();
+  const bets=legendHtml(a)+a.bets.map((b,i)=>{const r=roleOf(a,i);return `<div class="bet r-${r.c}"><span class="bk">${esc(names_[b.bk]||b.bk)}${a.mode==="freebet"&&i===0?" (фрибет)":""}</span><span class="ol">${oHtml(b)}</span><span class="k">${b.k.toFixed(2)}</span><span class="st" data-st="${i}">${stk(b,c.rows[i])}</span><span class="rw"><b class="rt ${r.c}">${r.t}</b> ${esc(r.w)}</span></div>`}).join("");
+  return `<div class="card${gone?" gone":""}${SEL===a.id?" sel":""}" data-id="${a.id}"${a.mode==="freebet"?" data-fb":""}><div class="top"><div><div class="ev" data-copy="${esc(a.home)} — ${esc(a.away)}" title="Нажмите, чтобы скопировать название матча" role="button" tabindex="0">${esc(a.home)} — ${esc(a.away)}</div>
+  <div class="meta">${esc(a.league)} // ${esc(a.sport)}</div><div class="meta"><b>${when(a.start)}</b></div></div>
+  <div class="pct${a.mode==="cash"&&a.pct>5?" hi":""}">${a.pct.toFixed(2)}%</div></div>
+  <div class="bets">${bets}</div>
+  <div class="calc"><span>${a.mode==="freebet"?"Размер фрибета":"Сумма на 1-ю ставку"}:</span><input type="number" min="1" step="100" value="${Math.round(amt)}" data-amt="${a.id}"><span>Прибыль: <b data-prof>${money(c.profit)}</b> (${c.pct.toFixed(1)}%)</span></div>
+  ${tnHtml(a,c)}${exHtml(a)}${a.mode==="cash"&&a.pct>5&&!a.tn&&!a.ex?'<div class="warn">⚠️ Высокая вилка — перед ставкой проверьте коэффициенты вручную</div>':""}${a.stale?`<div class="pinst bad">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин: данные одной из БК не пришли, коэффициенты могли измениться</div>`:""}${st||""}<button class="pinb${PIN[a.id]?" on":""}" data-pin="${a.id}">${PIN[a.id]?"📌 сохранена — убрать":"📌 сохранить"}</button></div>`}
+function render(){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.m===mode));
+  document.getElementById("today").classList.toggle("on",today);
+  document.getElementById("xbrow").style.display=mode==="express"?"flex":"none";
+  if(mode==="express"){const xi=document.getElementById("xbank");if(xi!==document.activeElement)xi.value=XB;
+    document.getElementById("xbp").innerHTML=[1000,2000,3000,5000].map(x=>`<button class="chip${x===XB?" on":""}" data-xb="${x}" type="button">${x}</button>`).join("")}
+  if(!DATA){document.getElementById("list").innerHTML='<div class="msg">Загрузка…</div>';return}
+  const age=Date.now()/1000-DATA.updated;
+  const dot=document.getElementById("dot");dot.className="dot"+(age>1200?" dead":age>STALE?" old":"");
+  document.getElementById("st").textContent=age<90?"обновлено только что":`обновлено ${Math.round(age/60)} мин назад`;
+  document.getElementById("banner").innerHTML=age>STALE?`<div class="banner">Данные не обновлялись ${Math.round(age/60)} мин — бот на телефоне, возможно, остановлен или БК недоступны. Коэффициенты могли устареть.</div>`:"";
+  pinSync();pinWatch();
+  const all=DATA.arbs.filter(a=>mode==="tunnel"?!!a.tn:mode==="express"?(a.ex&&a.mode==="cash"):mode==="expfb"?(a.ex&&a.mode==="freebet"):(a.mode===mode&&!a.tn&&!a.ex));
+  const nm=names(),all_=Object.keys(nm).filter(k=>k!=="fonbet"||true),c1={},c2={};
+  all.forEach(a=>{if(a.bets[0])c1[a.bets[0].bk]=(c1[a.bets[0].bk]||0)+1;if(a.bets[1])c2[a.bets[1].bk]=(c2[a.bets[1].bk]||0)+1});
+  const lst={};all_.forEach(k=>lst[k]=nm[k]);
+  document.getElementById("l1").textContent=(mode==="freebet"||mode==="expfb")?"Фрибет на":"1-я БК";
+  document.getElementById("l2").textContent=(mode==="freebet"||mode==="expfb")?"Ставка против":"2-я БК";
+  chips("f1",bk1,lst,c1);chips("f2",bk2,lst,c2);
+  const mp=minp[mode]||0,xp=maxp[mode]||0,now=Date.now()/1000,tk=dayKey(now);
+  document.getElementById("minp").value=mp<=-1e8?"":mp;document.getElementById("maxp").value=xp||"";
+  document.getElementById("pp").innerHTML=[ANY,...PRESET[mode]].map(x=>`<button class="chip${Math.abs(mp-x)<1e-9?" on":""}" data-p="${x}">${x===ANY?"любая":"от "+x+"%"}</button>`).join("")+'<button class="chip" id="pedit" type="button">✎ свои</button>';
+  document.getElementById("pedit").onclick=()=>{const r=prompt("Пороги через запятую (можно минусовые). Пусто — по умолчанию:",PRESET[mode].join(", "));if(r===null)return;
+    const v=r.split(/[;, ]+/).map(x=>parseFloat(x.replace(",","."))).filter(x=>isFinite(x)).sort((a,b)=>a-b);PRESET[mode]=v.length?v:PRESET0[mode].slice();
+    try{localStorage.setItem("arbpre",JSON.stringify(PRESET))}catch(e){}render()};
+  document.querySelectorAll("#pp .chip[data-p]").forEach(b=>b.onclick=()=>{SHOWN=60;minp[mode]=parseFloat(b.dataset.p);save();render()});
+  let list=all.filter(a=>!PIN[a.id]&&a.start>now&&a.pct>=mp&&(!xp||a.pct<=xp)&&(!bk1.size||bk1.has(a.bets[0].bk))&&(!bk2.size||(a.bets[1]&&bk2.has(a.bets[1].bk)))&&(!today||dayKey(a.start)===tk));
+  const s=document.getElementById("sort").value;
+  list.sort(s==="pct"?(x,y)=>y.pct-x.pct:(x,y)=>x.start-y.start||y.pct-x.pct);
+  document.getElementById("count").textContent=`Найдено: ${list.length}`;
+  const shown=list.slice(0,SHOWN),sig=mode+"|"+SHOWN+"|"+SEL+"|"+shown.map(a=>a.id+":"+a.pct+":"+(a.stale||0)+":"+a.bets.map(b=>b.k).join(",")).join(";");
+  if(sig!==LASTSIG){LASTSIG=sig;
+    document.getElementById("list").innerHTML=list.length?shown.map(a=>card(a)).join("")+(list.length>SHOWN?`<button class="chip" id="more" type="button" style="width:100%;padding:12px;margin:8px 0">Показать ещё (${Math.min(60,list.length-SHOWN)} из ${list.length-SHOWN})</button>`:""):'<div class="empty">Подходящих вилок сейчас нет</div>';
+    const mb=document.getElementById("more");if(mb)mb.onclick=()=>{SHOWN+=60;render()}}
+  renderPins();chRender();renderSide();
+  document.querySelectorAll("[data-amt]").forEach(inp=>inp.oninput=()=>{
+    const a=arbOf(inp.dataset.amt);const v=parseFloat(inp.value);if(!a||!(v>0))return;
+    amounts[a.id]=v;save();const c=calc(a,v),card=inp.closest(".card");
+    card.querySelectorAll("[data-st]").forEach(e=>e.textContent=stk(a.bets[+e.dataset.st],c.rows[+e.dataset.st]));
+    card.querySelector("[data-prof]").parentElement.innerHTML=`Прибыль: <b data-prof>${money(c.profit)}</b> (${c.pct.toFixed(1)}%)`;
+    const tb=card.querySelector(".tn");if(tb&&a.tn)tb.outerHTML=tnHtml(a,c)})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-pin]");if(!b)return;
+  const id=b.dataset.pin;if(PIN[id])delete PIN[id];else{const a=arbOf(id);if(a)PIN[id]={a,saved:Date.now()/1000,seen:Date.now()/1000}}
+  savePin();if(PIN[id])chime();render()});
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{SHOWN=60;mode=t.dataset.m;bk1.clear();bk2.clear();save();render()});
+document.getElementById("today").onclick=()=>{today=!today;save();render()};
+document.getElementById("minp").onchange=()=>{{const v=parseFloat(document.getElementById("minp").value.replace(",","."));minp[mode]=isFinite(v)?v:ANY}save();render()};
+document.getElementById("maxp").onchange=()=>{maxp[mode]=parseFloat(document.getElementById("maxp").value)||0;save();render()};
+const ADM_BKS={fonbet:"Фонбет",winline:"Винлайн",betboom:"БетБум",betcity:"Бетсити",leon:"Леон",ligastavok:"Лига Ставок",olimp:"Олимп",polymarket:"Polymarket",onewin:"1win",marathon:"Марафон"};
+const admEl=id=>document.getElementById(id);
+function admSt(t,bad){const e=admEl("admst");e.textContent=t;e.style.color=bad?"var(--bad)":"var(--mut)"}
+let ADMM="freebet",ADMD={freebet:{},cash:{}};
+function admRows(cur){
+  const names=Object.assign({},ADM_BKS,DATA&&DATA.bk||{});
+  admEl("admrows").innerHTML=Object.keys(names).map(k=>{const r=(cur||{})[k]||{};
+    return `<div class="r"><span class="n">${esc(names[k])}</span><input type="number" step="0.01" min="1" data-k="${esc(k)}" data-f="min" value="${r.min||""}" placeholder="—"><input type="number" step="0.01" min="1" data-k="${esc(k)}" data-f="max" value="${r.max||""}" placeholder="—"></div>`}).join("")}
+function admStash(){ADMD[ADMM]=admRead()}
+function admTab(m){admStash();ADMM=m;admEl("admtf").classList.toggle("on",m==="freebet");admEl("admtc").classList.toggle("on",m==="cash");admRows(ADMD[m])}
+function admRead(){const o={};admEl("admrows").querySelectorAll("input").forEach(i=>{const v=parseFloat(i.value.replace(",","."));if(v>0){(o[i.dataset.k]=o[i.dataset.k]||{})[i.dataset.f]=v}});return o}
+const b64u=s=>btoa(unescape(encodeURIComponent(s)));
+async function admApi(method,body){
+  const tok=admEl("admtok").value.trim();if(!tok)throw new Error("введите токен GitHub");
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/settings.json`+(method==="GET"?`?ref=${BR}`:""),{method,cache:"no-store",headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  if(r.status===404&&method==="GET")return null;
+  if(!r.ok)throw new Error(r.status===401||r.status===403?"токен не подходит (нужен доступ Contents: Read and write к этому репозиторию)":"GitHub: "+r.status);
+  return r.json()}
+async function admLoad(){try{admSt("Загружаю…");const j=await admApi("GET");const d=j?JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))):{};ADMD={freebet:d.bk_odds||{},cash:d.bk_odds_cash||{}};admEl("admdays").value=d.horizon_days?String(d.horizon_days):"";admEl("admboost").value=Object.entries(d.express_boost||{}).map(([k,v])=>k+":"+v).join(", ");admRows(ADMD[ADMM]);admSt(j?"Загружены текущие настройки.":"Настроек пока нет — всё без ограничений.")}catch(e){admSt(e.message,1)}}
+async function admSave(){try{
+  admSt("Сохраняю…");admStash();const bk_odds=ADMD.freebet,bk_odds_cash=ADMD.cash;
+  for(const o of [bk_odds,bk_odds_cash])for(const k in o){const r=o[k];if(r.min&&r.max&&r.min>r.max)throw new Error("«"+(ADM_BKS[k]||k)+"»: «от» больше «до»")}
+  const cur=await admApi("GET");const body={message:"settings",branch:BR,content:b64u(JSON.stringify({bk_odds,bk_odds_cash,horizon_days:parseInt(admEl("admdays").value)||0,express_boost:Object.fromEntries(admEl("admboost").value.split(/[,;]+/).map(x=>x.split(":").map(s=>s.trim())).filter(p=>p[0]&&parseFloat(p[1])>=0).map(p=>[p[0],parseFloat(p[1])])),updated:Math.floor(Date.now()/1000)}))};if(cur)body.sha=cur.sha;
+  await admApi("PUT",body);try{localStorage.setItem("arbadm",admEl("admtok").value.trim())}catch(e){}
+  admSt("Сохранено. Телефон применит настройки в течение ~30 секунд.")}catch(e){admSt(e.message,1)}}
+admEl("admopen").onclick=admEl("admopen2").onclick=e=>{e.preventDefault();let t="";try{t=localStorage.getItem("arbadm")||""}catch(x){}admEl("admtok").value=t;ADMD={freebet:{},cash:{}};ADMM="freebet";admEl("admtf").classList.add("on");admEl("admtc").classList.remove("on");admRows({});admEl("adm").style.display="block";admSt("");if(t){admLoad();phLoad()}};
+
+const PH_BKS=["fonbet","winline","betcity","betboom","ligastavok","leon","olimp","marathon","onewin","polymarket"];
+let PHA={},PHSHA=null;
+const phEl=admEl("phst");function phSt(t,bad){phEl.textContent=t;phEl.style.color=bad?"var(--bad)":"var(--mut)"}
+async function ghGet(path,raw){const tok=admEl("admtok").value.trim();if(!tok)throw new Error("введите токен GitHub");
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BR}`,{cache:"no-store",headers:{Authorization:"Bearer "+tok,Accept:raw?"application/vnd.github.raw+json":"application/vnd.github+json"}});
+  if(r.status===404)return null;if(!r.ok)throw new Error("GitHub: "+r.status);return raw?r.text():r.json()}
+function phRender(list,last){
+  admEl("phl").innerHTML=list.length?list.map(d=>{const id=d.id,a=PHA[id]||{},age=Math.round((Date.now()/1000-d.t)/60),old=age>10,main=d.role==="main",ok=last&&d.v>=last;
+    const bks=main?"":`<div class="chips">${PH_BKS.map(b=>`<button class="chip${(a.bks||d.bks||[]).includes(b)?" on":""}" data-id="${esc(id)}" data-b="${b}">${esc(ADM_BKS[b]||b)}</button>`).join("")}</div>`;
+    const run=!(a.paused!==undefined?a.paused:d.paused);
+    return `<div class="ph"><b>${esc(id)}</b> <span class="m">${main?"главный":"работник"}</span>
+<div class="m">${esc(d.model||"?")} · Android ${esc(d.android||"?")} · версия ${d.v}${ok?" ✓":last?" (есть "+last+")":""}</div>
+<div class="m" style="${old?"color:var(--bad)":""}">${age<1?"только что":age+" мин назад"} · ${esc(d.status||"")}${d.counts?" · матчей: "+Object.entries(d.counts).map(([k,v])=>(ADM_BKS[k]||k)+" "+v).join(", "):""}</div>${bks}
+${main?"":`<div class="chips"><button class="chip${run?" on":""}" data-id="${esc(id)}" data-run="1">${run?"▶ Работает":"⏸ На паузе — запустить"}</button></div>`}</div>`}).join(""):'<div class="sm">Телефонов пока нет.</div>';
+  admEl("phl").querySelectorAll("button[data-b]").forEach(b=>b.onclick=()=>{const id=b.dataset.id,a=PHA[id]=PHA[id]||{};a.bks=a.bks||(PHLIST.find(x=>x.id===id).bks||[]).slice();const i=a.bks.indexOf(b.dataset.b);i<0?a.bks.push(b.dataset.b):a.bks.splice(i,1);phRender(PHLIST,PHLAST)});
+  admEl("phl").querySelectorAll("button[data-run]").forEach(b=>b.onclick=()=>{const id=b.dataset.id,a=PHA[id]=PHA[id]||{};const cur=a.paused!==undefined?a.paused:!!PHLIST.find(x=>x.id===id).paused;a.paused=!cur;phRender(PHLIST,PHLAST)})}
+let PHLIST=[],PHLAST=0;
+async function phLoad(){try{phSt("Загружаю…");
+  const dir=await ghGet("fleet");const files=(dir||[]).filter(f=>f.name.endsWith(".json"));
+  PHLIST=(await Promise.all(files.map(async f=>{try{return JSON.parse(await ghGet("fleet/"+f.name,1))}catch(e){return null}}))).filter(Boolean).sort((a,b)=>b.t-a.t);
+  const v=await ghGet("code/VERSION",1);PHLAST=parseInt(v)||0;
+  const fl=await ghGet("fleet.json");PHSHA=fl&&fl.sha;PHA={};
+  if(fl){const d=JSON.parse(decodeURIComponent(escape(atob(fl.content.replace(/\n/g,"")))));PHA=d.phones||{}}
+  phRender(PHLIST,PHLAST);phSt("")}catch(e){phSt(e.message,1)}}
+async function phSave(){try{phSt("Сохраняю…");const tok=admEl("admtok").value.trim();
+  const cur=await ghGet("fleet.json");const phones={};
+  for(const d of PHLIST){if(d.role==="main")continue;const a=PHA[d.id]||{};phones[d.id]={bks:a.bks||d.bks||[],paused:a.paused!==undefined?a.paused:!!d.paused}}
+  const body={message:"fleet",branch:BR,content:b64u(JSON.stringify({phones,updated:Math.floor(Date.now()/1000)}))};if(cur)body.sha=cur.sha;
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/fleet.json`,{method:"PUT",headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error("GitHub: "+r.status);phSt("Сохранено. Телефоны подхватят за ~15 секунд.")}catch(e){phSt(e.message,1)}}
+admEl("phref").onclick=phLoad;admEl("phsave").onclick=phSave;
+admEl("admclose").onclick=()=>admEl("adm").style.display="none";
+admEl("admsave").onclick=admSave;admEl("admload").onclick=admLoad;
+admEl("admtf").onclick=()=>admTab("freebet");admEl("admtc").onclick=()=>admTab("cash");
+admEl("admclear").onclick=()=>{ADMD={freebet:{},cash:{}};admRows({});admSt("Поля очищены — нажмите «Сохранить», чтобы снять ограничения.")};
+document.getElementById("reset").onclick=()=>{bk1.clear();bk2.clear();today=false;minp[mode]=0;maxp[mode]=0;save();render()};
+document.getElementById("sort").onchange=()=>{save();render()};
+let toastT;
+function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),1600)}
+async function copyText(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){}
+  try{const a=document.createElement("textarea");a.value=s;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}}
+for(const _id of["list","pins"])document.getElementById(_id).addEventListener("click",async e=>{const el=e.target.closest(".ev[data-copy]");if(!el)return;
+  toast(await copyText(el.dataset.copy)?"Скопировано: "+el.dataset.copy:"Не удалось скопировать")});
+for(const _id of["list","pins"])document.getElementById(_id).addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches(".ev[data-copy]")){e.preventDefault();e.target.click()}});
+
+function admTok(){try{return localStorage.getItem("arbadm")||""}catch(e){return""}}
+async function repoJson(path){
+  const url=`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BR}`,tok=admTok();let r;
+  if(tok){try{r=await fetch(url,{headers:{Accept:"application/vnd.github.raw",Authorization:"Bearer "+tok},cache:"no-store"});if(r.ok)return r}catch(e){}}
+  try{r=await fetch(url,{headers:{Accept:"application/vnd.github.raw"},cache:"no-store"});if(r.ok)return r}catch(e){}
+  const st=r?r.status:0;
+  try{const r2=await fetch(`https://raw.githubusercontent.com/${REPO}/${BR}/${path}?t=${Math.floor(Date.now()/60000)}`,{cache:"no-store"});if(r2.ok)return r2}catch(e){}
+  return{ok:false,status:st}}
+function adminUI(){const on=!!admTok()||new URLSearchParams(location.search).has("admin");
+  for(const id of["admopen","admopen2"]){const e=document.getElementById(id);if(e)e.style.display=on?"":"none"}
+  document.querySelectorAll(".foot .sep").forEach(e=>e.style.display=on?"":"none")}
+const BKURL={fonbet:"https://www.fon.bet",winline:"https://winline.ru",betcity:"https://betcity.ru",olimp:"https://www.olimp.bet",leon:"https://leon.ru",ligastavok:"https://www.ligastavok.ru",betboom:"https://betboom.ru",marathon:"https://www.marathonbet.ru",onewin:"https://1win.com",polymarket:"https://polymarket.com"};
+function selArb(){return SEL&&(arbOf(SEL)||SELA)}
+function cst(a){
+  let s=CALC[a.id];if(s)return s;
+  const amt=amounts[a.id]||(a.mode==="freebet"?a.base||1000:1000);
+  if(isCh(a))return CALC[a.id]=amounts[a.id]?{fbOn:false,fb:0,F:0,anchor:0,val:Math.round(amounts[a.id]),ko:{},lim:{}}:{fbOn:false,fb:0,F:0,anchor:"bank",val:Math.round(XB),auto:true,ko:{},lim:{}};
+  return CALC[a.id]=a.mode==="freebet"?{fbOn:true,fb:0,F:Math.round(amt),anchor:null,val:0,ko:{},lim:{}}:{fbOn:false,fb:0,F:(()=>{try{return parseFloat(localStorage.getItem("arbF"))||2500}catch(_){return 2500}})(),anchor:0,val:Math.round(amt),ko:{},lim:{}}}
+function compute(a,st){
+  if(isCh(a)&&!st.fbOn){const k=a.bets.map((b,i)=>st.ko[i]>0?st.ko[i]:b.k),c=chainR(k);
+    if(!c)return{k,s:k.map(()=>0),fb:-1,cost:0,nets:k.map(()=>0),limited:false,ch:true,bad:true};
+    const q=[1,...c.r],tot=q.reduce((x,y)=>x+y,0),v=st.val>0?st.val:0;let E=st.anchor==="bank"?v/tot:v/q[st.anchor],f=1;
+    q.forEach((r,j)=>{const L=st.lim[j];if(L>0&&r*E>L)f=Math.min(f,L/(r*E))});E*=f;
+    const s=q.map(r=>Math.round(r*E)),cost=s.reduce((x,y)=>x+y,0),nets=[s[0]*(k[0]-1)-s.slice(1).reduce((x,y)=>x+y,0)];
+    for(let i=1;i<s.length;i++)nets.push(s[i]*k[i]-s.slice(0,i+1).reduce((x,y)=>x+y,0));
+    return{k,s,fb:-1,cost,nets,limited:f<1,ch:true,p:c.p}}
+  const n=a.bets.length,k=a.bets.map((b,i)=>st.ko[i]>0?st.ko[i]:b.k),fb=st.fbOn?st.fb:-1;let s;
+  if(fb>=0){const F=st.F>0?st.F:0,tt=F*(k[fb]-1);s=k.map((kk,j)=>j===fb?F:tt/kk);
+    if(st.anchor!==null&&st.anchor!==fb&&st.val>0&&s[st.anchor]>0){const f=st.val/s[st.anchor];s=s.map((x,j)=>j===fb?x:x*f)}}
+  else{const inv=k.reduce((x,y)=>x+1/y,0),v=st.val>0?st.val:0;
+    s=st.anchor==="bank"?k.map(kk=>v/kk/inv):k.map(kk=>v*k[st.anchor]/kk)}
+  let f=1;s.forEach((x,j)=>{const L=st.lim[j];if(L>0&&x>L&&j!==fb)f=Math.min(f,L/x)});
+  if(f<1)s=s.map((x,j)=>j===fb?x:x*f);
+  s=s.map(x=>Math.round(x));
+  const cost=s.reduce((x,y,j)=>j===fb?x:x+y,0),nets=s.map((x,i)=>(i===fb?x*(k[i]-1):x*k[i])-cost);
+  return{k,s,fb,cost,nets,limited:f<1}}
+function renderSide(force){
+  const el=document.getElementById("side"),a=selArb();
+  if(!a){el.classList.remove("show");el.innerHTML="";return}
+  SELA=a;el.classList.add("show");
+  if(!force&&el.contains(document.activeElement)&&el.dataset.id===a.id){updOut();return}
+  const st=cst(a),nm=names(),d=new Date(a.start*1000);
+  const date=d.toLocaleDateString("ru-RU",{timeZone:MSK,day:"2-digit",month:"long",weekday:"short"});
+  const legs=a.bets.map((b,i)=>{const url=b.url||BKURL[b.bk],isfb=st.fbOn&&st.fb===i;
+    const rl=roleOf(a,i);return `<div class="leg r-${rl.c}"><div><span class="lh">${esc(nm[b.bk]||b.bk)}</span> <b class="rt ${rl.c}">${rl.t}</b> <span class="lo">${oHtml(b)}</span><div class="rw">${esc(rl.w)}</div></div>
+    <div>${st.fbOn?`<button class="fbm${isfb?" on":""}" data-fbleg="${i}">🎁 фрибет</button>`:""}</div>
+    <div class="lf"><label>кф<input class="k" type="number" step="0.01" min="1" data-ko="${i}" value="${(st.ko[i]>0?st.ko[i]:b.k).toFixed(2)}"></label>
+    <label>${isfb?"фрибет":"ставка"}<input class="big" type="number" step="100" min="0" data-sk="${i}" placeholder="${isfb?"размер фрибета":"сумма"}"></label>
+    <label>макс<input type="number" step="100" min="0" data-lim="${i}" placeholder="баланс" value="${st.lim[i]||""}"></label></div></div>`}).join("");
+  const links=a.bets.map(b=>{const u=b.url||BKURL[b.bk];return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${b.url?"матч":"открыть"}: ${esc(nm[b.bk]||b.bk)} ↗</a>`:""}).join("");
+  el.dataset.id=a.id;
+  el.innerHTML=`<div class="sh"><div class="sev" data-copy="${esc(a.home)} — ${esc(a.away)}" title="Нажмите, чтобы скопировать">${esc(a.home)} — ${esc(a.away)}</div><button class="x" data-close aria-label="Закрыть">✕</button></div>
+  <div class="sm">${esc(a.league||"")} // ${esc(a.sport||"")}</div><div class="sm"><b>${esc(date)}, ${when(a.start)}</b> · вилка <b>${a.pct.toFixed(2)}%</b></div>
+  ${a.stale?`<div class="sm" style="color:var(--bad)">⚠ не проверена ${Math.max(1,Math.round(a.stale/60))} мин</div>`:""}
+  ${a.ex?`<div class="sec" style="font-size:11px">${exHtml(a).replace(/^<div class="tn">/,"<div>")}`+"</div>":""}<div class="sec"><div class="lk">${links}<button data-copy="${esc(a.home)} — ${esc(a.away)}">скопировать матч</button></div></div>
+  <div class="sec">${isCh(a)?`<div class="sm" style="padding:0">Экспресс-вилка с перекрытием: ставки идут по порядку, банк считается сам.</div>`:a.mode==="cash"?`<div class="seg"><button data-mode="cash" class="${st.fbOn?"":"on"}">Деньги</button><button data-mode="fb" class="${st.fbOn?"on":""}">Фрибет на одну сторону</button></div>`:`<div class="sm" style="padding:0">Фрибетная вилка: фрибет на первой ставке</div>`}</div>
+  <div class="sec">${legendHtml(a)}${legs}${st.fbOn?"":`<div class="lf" style="margin-top:6px"><label>общий банк<input class="big" type="number" step="100" min="0" data-bank></label></div>`}</div>
+  <div class="sec" id="sout"></div>`;
+  updOut()}
+function updOut(){
+  const a=selArb(),el=document.getElementById("side");if(!a||el.dataset.id!==a.id)return;
+  const st=cst(a),r=compute(a,st),act=document.activeElement;
+  el.querySelectorAll("[data-sk]").forEach(i=>{if(i!==act)i.value=r.s[+i.dataset.sk]||""});
+  const bk=el.querySelector("[data-bank]");if(bk&&bk!==act)bk.value=r.cost||"";
+  const nm=names(),mn=Math.min(...r.nets),mx=Math.max(...r.nets),base=r.fb>=0?r.s[r.fb]:r.cost,cls=v=>v>=0?"pos":"neg";
+  if(r.ch){const so=document.getElementById("sout");
+    if(r.bad){so.innerHTML='<div class="warn2">Коэффициенты должны быть больше 1.</div>';return}
+    if(!(st.val>0)){so.innerHTML='<div class="warn2">Введите свой банк (поле «общий банк») или сумму любой ставки — остальное посчитается само.</div>';return}
+    const n=a.bets.length,mnn=Math.min(...r.nets),mxx=Math.max(...r.nets);let h=`<div class="sum">Банк (максимум в игре): ${money(r.cost)}</div>`;
+    h+=`<div class="net"><span><b>Экспресс</b> · ${esc(nm[a.bets[0].bk]||a.bets[0].bk)} @${r.k[0].toFixed(2)}<br><span style="color:var(--mut)">ставьте сразу</span></span><b>${money(r.s[0])}</b></div>`;
+    for(let i=1;i<n;i++){const lg=a.ex.legs[i-1];h+=`<div class="net"><span><b>Шаг ${i}.</b> ${esc(nm[a.bets[i].bk]||a.bets[i].bk)} · ${esc(a.bets[i].o)} @${r.k[i].toFixed(2)}<br><span style="color:var(--mut)">${when(lg.start)}${i>1?" · только если шаг "+(i-1)+" проиграл":" · до начала матча"}</span></span><b>${money(r.s[i])}</b></div>`}
+    h+=`<div class="sm" style="padding:6px 0 2px">Итог по сценариям</div>`+`<div class="net"><span>зашёл экспресс (все одиночные проиграли)</span><b class="${r.nets[0]>=0?"pos":"neg"}">${r.nets[0]>=0?"+":""}${money(r.nets[0])}</b></div>`+
+      r.nets.slice(1).map((v,i)=>`<div class="net"><span>выиграл шаг ${i+1} (дальше не ставим)</span><b class="${v>=0?"pos":"neg"}">${v>=0?"+":""}${money(v)}</b></div>`).join("")+
+      `<div class="net sum"><span>Прибыль</span><b class="${mnn>=0?"pos":"neg"}">${mnn===mxx?(mnn>=0?"+":"")+money(mnn):(mnn>=0?"+":"")+money(mnn)+" … "+(mxx>=0?"+":"")+money(mxx)}</b></div>`+
+      `<div class="net"><span>доходность по банку</span><b class="${mnn>=0?"pos":"neg"}">${(mnn/r.cost*100).toFixed(1)}%</b></div>`+
+      (r.limited?`<div class="warn2">ставки уменьшены по лимиту БК — прибыль меньше расчётной</div>`:"")+(mnn<0?`<div class="warn2">⚠ при таких коэффициентах схема в минусе</div>`:"");
+    h+=`<div class="lk" style="margin-top:8px">${Object.values(CH).some(c=>c.arbId===a.id&&!c.done)?"<span class=\"sm\">✓ эта цепочка уже отслеживается (блок «Мои цепочки» вверху)</span>":"<button data-chfix type=\"button\">▶ Зафиксировать цепочку и следить</button>"}</div>`;
+    so.innerHTML=h;return}
+  const need=r.fb>=0?!(st.F>0):!(st.val>0);
+  if(need){document.getElementById("sout").innerHTML='<div class="warn2">'+(r.fb>=0?"Введите размер фрибета в поле «фрибет» — ставка на другую сторону посчитается сама.":"Введите сумму любой ставки или общий банк — остальное посчитается само.")+'</div>';return}
+  document.getElementById("sout").innerHTML=`<div class="sum">Вложить деньгами: ${money(r.cost)}</div>`+
+   r.nets.map((v,i)=>`<div class="net"><span>если ${oShort(a.bets[i])} (${esc(nm[a.bets[i].bk]||a.bets[i].bk)})</span><b class="${cls(v)}">${v>=0?"+":""}${money(v)}</b></div>`).join("")+
+   `<div class="net sum"><span>Итого</span><b class="${cls(mn)}">${mn===mx?(mn>=0?"+":"")+money(mn):(mn>=0?"+":"")+money(mn)+" … "+(mx>=0?"+":"")+money(mx)}</b></div>`+
+   (a.tn?`<div class="net"><span>если обе выиграют (внутри окна)</span><b class="pos">+${money(r.s.reduce((x,sv,i)=>x+(i===r.fb?sv*(r.k[i]-1):sv*r.k[i]),0)-r.cost)}</b></div><div class="sm" style="padding:2px 0">${esc(tnWin(a))}</div>`:"")+
+   (base>0?`<div class="net"><span>${r.fb>=0?"конверсия фрибета":"доходность"}</span><b class="${cls(mn)}">${(mn/base*100).toFixed(1)}%</b></div>`:"")+
+   (r.limited?`<div class="warn2">ставки уменьшены по лимиту БК — прибыль меньше расчётной</div>`:"")+
+   (mn<0?`<div class="warn2">⚠ при одном из исходов будет убыток</div>`:"")}
+document.getElementById("side").addEventListener("input",e=>{
+  const a=selArb();if(!a)return;const st=cst(a),t=e.target,v=parseFloat(t.value),j=+(t.dataset.sk??t.dataset.ko??t.dataset.lim??-1);if(t.dataset.bank!==undefined&&st.auto&&v!==XB)st.auto=false;else if(t.dataset.sk!==undefined)st.auto=false;
+  if(t.dataset.sk!==undefined){if(st.fbOn&&st.fb===j){st.F=v>0?v:0;st.anchor=null;if(v>0)try{localStorage.setItem("arbF",v)}catch(_){}}else{st.anchor=j;st.val=v>0?v:0}}
+  else if(t.dataset.ko!==undefined){if(v>=1)st.ko[j]=v;else delete st.ko[j]}
+  else if(t.dataset.lim!==undefined){if(v>0)st.lim[j]=v;else delete st.lim[j]}
+  else if(t.dataset.bank!==undefined){st.anchor="bank";st.val=v>0?v:0}
+  updOut()});
+document.getElementById("side").addEventListener("focusout",e=>{
+  const a=selArb(),t=e.target;if(!a||t.dataset.sk===undefined)return;const st=cst(a);
+  if(st.fbOn&&st.fb===+t.dataset.sk&&!(st.F>0)){let f=2500;try{f=parseFloat(localStorage.getItem("arbF"))||2500}catch(_){}st.F=f;st.anchor=null;updOut()}});
+document.getElementById("side").addEventListener("click",async e=>{
+  const a=selArb();if(!a)return;const st=cst(a),sv=e.target.closest(".sev[data-copy]");if(sv){toast(await copyText(sv.dataset.copy)?"Скопировано: "+sv.dataset.copy:"Не удалось скопировать");return}const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.close!==undefined){SEL=null;renderSide();render();return}
+  if(t.dataset.copy!==undefined){toast(await copyText(t.dataset.copy)?"Скопировано: "+t.dataset.copy:"Не удалось скопировать");return}
+  if(t.dataset.chfix!==undefined){chFix(a)}
+  else if(t.dataset.mode==="fb"){st.fbOn=true;st.anchor=null;st.fb=Math.min(st.fb,a.bets.length-1);renderSide(true)}
+  else if(t.dataset.mode==="cash"){st.fbOn=false;st.anchor=0;st.val=Math.round(amounts[a.id]||1000);renderSide(true)}
+  else if(t.dataset.fbleg!==undefined){st.fb=+t.dataset.fbleg;st.anchor=null;renderSide(true)}});
+document.addEventListener("click",e=>{
+  const c=e.target.closest&&e.target.closest("#list .card,#pins .card");if(!c||e.target.closest("button,input,a,select,.ev"))return;
+  const id=c.dataset.id;SEL=SEL===id?null:id;if(SEL)SELA=arbOf(id);renderSide(true);
+  document.querySelectorAll(".card").forEach(x=>x.classList.toggle("sel",x.dataset.id===SEL))});
+
+let OV={n:1000,k:[2,2,2,2]};try{const q=JSON.parse(localStorage.getItem("arbov")||"null");if(q&&q.n>0&&Array.isArray(q.k)&&q.k.length)OV=q}catch(e){}
+function ovRender(){
+  const el=document.getElementById("ovt");let N=OV.n,tot=0,rows="",bad=false;
+  OV.k.forEach((k,i)=>{const ok=k>1,S=ok?N/(k-1):0;if(!ok)bad=true;tot+=S;
+    rows+=`<tr><td>${i+1}</td><td><input type="number" step="0.01" min="1.01" value="${k}" data-ovk="${i}"></td><td>${money(N)}</td><td><b>${ok?money(Math.round(S)):"—"}</b></td><td>${ok?money(Math.round(tot)):"—"}</td></tr>`;N+=S});
+  el.innerHTML='<tr><th>№</th><th>Коэфф.</th><th>Перекрытие N</th><th>Ставка S</th><th>Всего поставлено</th></tr>'+rows;
+  document.getElementById("ovn").value=OV.n;
+  document.getElementById("ovs").innerHTML=bad?'<div class="neg">Коэффициент должен быть больше 1.</div>':`<div>Выигрыш на любом шаге: чистая прибыль <b class="pos">+${money(OV.n)}</b></div><div>Если проиграют все ${OV.k.length} шага: <b class="neg">−${money(Math.round(tot))}</b></div>`;
+  try{localStorage.setItem("arbov",JSON.stringify(OV))}catch(e){}}
+document.getElementById("ovopen").onclick=()=>{document.getElementById("ov").classList.add("show");ovRender()};
+document.getElementById("ovx").onclick=()=>document.getElementById("ov").classList.remove("show");
+document.getElementById("ov").addEventListener("click",e=>{if(e.target.id==="ov")e.target.classList.remove("show")});
+document.getElementById("ova").onclick=()=>{OV.k.push(OV.k[OV.k.length-1]||2);ovRender()};
+document.getElementById("ovd").onclick=()=>{if(OV.k.length>1)OV.k.pop();ovRender()};
+document.getElementById("ovn").oninput=e=>{const v=parseFloat(e.target.value);if(v>0){OV.n=v;ovRender();document.getElementById("ovn").focus()}};
+document.getElementById("ovt").addEventListener("input",e=>{const i=e.target.dataset.ovk;if(i===undefined)return;const v=parseFloat(e.target.value);OV.k[+i]=v>0?v:0;
+  const pos=e.target.selectionStart;ovRender();const n=document.querySelector(`[data-ovk="${i}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+load();setInterval(load,POLL);setInterval(()=>DATA&&render(),30000);
+
+let XV={e:1000,b:0,k:[2.1,2.1],w:[2.1,2.1]};try{const q=JSON.parse(localStorage.getItem("arbxv")||"null");if(q&&q.e>0&&Array.isArray(q.k)&&Array.isArray(q.w)&&q.k.length>=2&&q.k.length<=3&&q.w.length===q.k.length)XV=Object.assign({b:0},q)}catch(e){}
+function xvCalc(){
+  const n=XV.k.length,E=XV.e,bad=XV.k.some(k=>!(k>1))||XV.w.some(w=>!(w>1));
+  if(bad)return{bad:true};
+  const K=XV.k.reduce((p,k)=>p*k,1)*(1+(XV.b||0)/100);
+  let sa=0,sb=0,A=[],B=[];
+  for(let i=0;i<n;i++){const d=XV.w[i]-1,a=(E+sa)/d,b=(1+sb)/d;A.push(a);B.push(b);sa+=a;sb+=b}
+  const P=(E*(K-1)-sa)/(1+sb),S=A.map((a,i)=>a+B[i]*P);
+  return{K,P,S,bad:false};
+}
+function xvRender(){
+  const r=xvCalc(),el=document.getElementById("xvt");let rows="",cum=XV.e;
+  XV.k.forEach((k,i)=>{const s=r.bad?0:r.S[i];cum+=s;
+    rows+=`<tr><td>${i+1}</td><td><input type="number" step="0.01" min="1.01" value="${k}" data-xvk="${i}"></td><td><input type="number" step="0.01" min="1.01" value="${XV.w[i]}" data-xvw="${i}"></td><td><b>${r.bad?"—":money(Math.round(s))}</b></td><td>${r.bad?"—":money(Math.round(cum))}</td></tr>`});
+  el.innerHTML='<tr><th>№</th><th>Нога экспресса</th><th>Против (одиночная)</th><th>Ставка S</th><th>Банк в игре</th></tr>'+rows;
+  document.getElementById("xve").value=XV.e;document.getElementById("xvb").value=XV.b||0;
+  let h;
+  if(r.bad)h='<div class="neg">Все коэффициенты должны быть больше 1.</div>';
+  else{const tot=r.S.reduce((a,b)=>a+b,0),pct=r.P/(XV.e+tot)*100;
+    h=`<div>Коэффициент экспресса: <b>${r.K.toFixed(2)}</b></div>`+
+      `<div>Прибыль при любом исходе: <b class="${r.P>0?"pos":"neg"}">${r.P>=0?"+":"−"}${money(Math.abs(Math.round(r.P)))}</b></div>`+
+      `<div>Максимальный банк: <b>${money(Math.round(XV.e+tot))}</b> · доходность по банку <b>${pct.toFixed(1)}%</b></div>`+
+      (r.P>0?"":'<div class="neg">Это не вилка: при таких коэффициентах схема в минусе.</div>');}
+  document.getElementById("xvs").innerHTML=h;
+  try{localStorage.setItem("arbxv",JSON.stringify(XV))}catch(e){}}
+document.getElementById("xvopen").onclick=()=>{document.getElementById("xv").classList.add("show");xvRender()};
+document.getElementById("xvx").onclick=()=>document.getElementById("xv").classList.remove("show");
+document.getElementById("xv").addEventListener("click",e=>{if(e.target.id==="xv")e.target.classList.remove("show")});
+document.getElementById("xva").onclick=()=>{if(XV.k.length<3){XV.k.push(XV.k[XV.k.length-1]||2);XV.w.push(XV.w[XV.w.length-1]||2);xvRender()}};
+document.getElementById("xvd").onclick=()=>{if(XV.k.length>2){XV.k.pop();XV.w.pop();xvRender()}};
+function xvKeep(fn){const a=document.activeElement,id=a&&(a.id||a.dataset.xvk!==undefined&&"k"+a.dataset.xvk||a.dataset.xvw!==undefined&&"w"+a.dataset.xvw),pos=a&&a.selectionStart;fn();
+  const n=id&&(document.getElementById(id)||document.querySelector(id[0]==="k"?`[data-xvk="${id.slice(1)}"]`:`[data-xvw="${id.slice(1)}"]`));if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
+document.getElementById("xve").oninput=e=>{const v=parseFloat(e.target.value);if(v>0)xvKeep(()=>{XV.e=v;xvRender()})};
+document.getElementById("xvb").oninput=e=>{const v=parseFloat(e.target.value);xvKeep(()=>{XV.b=v>=0?v:0;xvRender()})};
+document.getElementById("xvt").addEventListener("input",e=>{const t=e.target,v=parseFloat(t.value),x=v>0?v:0;
+  if(t.dataset.xvk!==undefined)xvKeep(()=>{XV.k[+t.dataset.xvk]=x;xvRender()});
+  else if(t.dataset.xvw!==undefined)xvKeep(()=>{XV.w[+t.dataset.xvw]=x;xvRender()})});
+
+function setXB(v){if(!(v>=100))return;XB=v;try{localStorage.setItem("arbxbank",String(v))}catch(e){}
+  for(const id in CALC){const c=CALC[id];if(c&&c.auto)c.val=XB}
+  for(const id in amounts){const a=arbOf(id);if(a&&isCh(a))delete amounts[id]}
+  LASTSIG="";render();renderSide(true)}
+document.getElementById("xbank").oninput=e=>{const v=parseFloat(e.target.value);if(v>=100)setXB(v)};
+document.getElementById("xbp").addEventListener("click",e=>{const b=e.target.closest("[data-xb]");if(b)setXB(parseFloat(b.dataset.xb))});
+</script>
+</body>
+</html>
