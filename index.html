@@ -203,7 +203,7 @@ html{-webkit-text-size-adjust:100%}button{touch-action:manipulation}
   </div>
   <div id="app">
   <header>
-    <div class="status"><span id="dot" class="dot dead"></span><span id="st">загрузка…</span><button class="chip" id="ntbtn" type="button" style="margin-left:10px">🔔</button><button class="chip" id="sndbtn" type="button" style="margin-left:6px">🔊 звук</button><button class="chip" id="xvopen" type="button" style="margin-left:6px">Σ Экспресс</button><button class="chip" id="ovopen" type="button" style="margin-left:6px">Σ Перекрытие</button><button class="chip" id="logout2" type="button" style="margin-left:6px">⎋ Выйти</button></div>
+    <div class="status"><span id="dot" class="dot dead"></span><span id="st">загрузка…</span><button class="chip" id="ntbtn" type="button" style="margin-left:10px">🔔</button><button class="chip" id="calcbtn" type="button" style="margin-left:6px;border-color:#b9ff2e;color:#b9ff2e;font-weight:700" title="Live калькулятор вилок: Ctrl+клик по коэффициенту на экране. Нужна программа ArbCalc на ПК">📡 Live калькулятор вилок</button><button class="chip" id="sndbtn" type="button" style="margin-left:6px">🔊 звук</button><button class="chip" id="xvopen" type="button" style="margin-left:6px">Σ Экспресс</button><button class="chip" id="ovopen" type="button" style="margin-left:6px">Σ Перекрытие</button><button class="chip" id="logout2" type="button" style="margin-left:6px">⎋ Выйти</button></div>
   </header>
   <div id="banner"></div>
   <div class="tabs">
@@ -389,6 +389,17 @@ document.getElementById("ntbtn").onclick=async()=>{
   else{NT.on=true;try{if("Notification" in window&&Notification.permission==="default")await Notification.requestPermission()}catch(e){}}
   try{localStorage.setItem("arbnt",NT.on?"1":"0")}catch(e){}ntUI();if(NT.on)notify("Уведомления включены","Так будут приходить напоминания о шагах цепочек")};
 ntUI();
+document.getElementById("calcbtn").onclick=async()=>{
+  const B="http://127.0.0.1:8765/open?win=mini&n=2&mode=cash",btn=document.getElementById("calcbtn"),t0=btn.textContent;
+  const ping=async()=>{try{await fetch(B,{mode:"no-cors",cache:"no-store"});return true}catch(e){return false}};
+  if(await ping())return;                                   // программа уже запущена — она открыла окошко
+  btn.textContent="⏳ запускаю ArbCalc…";
+  try{const f=document.createElement("iframe");f.style.display="none";f.src="arbcalc://start";document.body.appendChild(f);setTimeout(()=>f.remove(),3000)}catch(e){}
+  for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,1000));if(await ping()){btn.textContent=t0;return}}
+  btn.textContent=t0;
+  alert("Программа ArbCalc не запустилась.\n\nЗапустите на ПК ArbCalc.bat (или один раз Install_Link.bat — тогда кнопка будет запускать её сама). Пока открою калькулятор без считывания экрана.");
+  window.open("calc.html?mini=1","arbcalc","popup,width=700,height=200,left=200,top=0");
+};
 document.getElementById("sndbtn").onclick=()=>{SND=!SND;try{localStorage.setItem("arbsnd",SND?"1":"0")}catch(e){}sndUI();chime()};sndUI();
 let CHANY=false;
 function pbSync(){const box=document.getElementById("pinbox"),nP=Object.keys(PIN).length,nC=Object.keys(CH).length,jb=document.getElementById("pbjump");
