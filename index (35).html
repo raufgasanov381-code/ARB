@@ -392,14 +392,50 @@ ntUI();
 document.getElementById("calcbtn").onclick=async()=>{
   const B="http://127.0.0.1:8765/open?win=mini&n=2&mode=cash",btn=document.getElementById("calcbtn"),t0=btn.textContent;
   const ping=async()=>{try{await fetch(B,{mode:"no-cors",cache:"no-store"});return true}catch(e){return false}};
-  if(await ping())return;                                   // программа уже запущена — она открыла окошко
+  const seen=()=>{try{return localStorage.getItem("arbcalc_ok")==="1"}catch(e){return false}};
+  const ok=()=>{try{localStorage.setItem("arbcalc_ok","1")}catch(e){}};
+  if(await ping()){ok();return}                             // программа уже запущена — она открыла окошко
+  /* тихо пробуем запустить уже установленную программу — если она есть, окно-предупреждение не покажем */
   btn.textContent="⏳ запускаю ArbCalc…";
   try{const f=document.createElement("iframe");f.style.display="none";f.src="arbcalc://start";document.body.appendChild(f);setTimeout(()=>f.remove(),3000)}catch(e){}
-  for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,1000));if(await ping()){btn.textContent=t0;return}}
+  for(let i=0;i<(seen()?12:5);i++){
+    await new Promise(r=>setTimeout(r,1000));
+    if(await ping()){ok();btn.textContent=t0;return}
+  }
   btn.textContent=t0;
-  alert("Программа ArbCalc не запустилась.\n\nЗапустите на ПК ArbCalc.bat (или один раз Install_Link.bat — тогда кнопка будет запускать её сама). Пока открою калькулятор без считывания экрана.");
-  window.open("calc.html?mini=1","arbcalc","popup,width=700,height=200,left=200,top=0");
+  /* окно-предупреждение */
+  let box=document.getElementById("arbwarn");
+  if(box)box.remove();
+  box=document.createElement("div");box.id="arbwarn";
+  box.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.45 ui-monospace,Consolas,monospace";
+  box.innerHTML=`<div style="max-width:460px;width:100%;background:#0a0a0a;color:#f4f4ef;border:1px solid #b9ff2e;padding:18px">
+    <div style="font:700 20px 'Oswald','Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#b9ff2e;margin-bottom:8px">📡 Live калькулятор вилок</div>
+    <div id="arbw-st" style="color:#ffb020;margin-bottom:10px"></div>
+    <div style="color:#9b9b94;margin-bottom:10px">Считывание коэффициентов с экрана (Ctrl+клик в LD Player, Dolphin, браузере) делает <b style="color:#f4f4ef">программа ArbCalc</b> на вашем ПК. Сайт без неё этого сделать не может.</div>
+    <ol style="margin:0 0 12px 18px;padding:0;color:#f4f4ef">
+      <li>Скачайте программу и распакуйте её</li>
+      <li>Один раз запустите <b>Install_Link.bat</b></li>
+      <li>Вернитесь сюда и нажмите кнопку ещё раз</li></ol>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a href="ArbCalc.zip" download style="background:#b9ff2e;color:#0a0a0a;font-weight:700;padding:9px 14px;text-decoration:none;text-transform:uppercase">⬇ Скачать ArbCalc</a>
+      <button id="arbw-simple" style="background:#1a1a1a;color:#f4f4ef;border:1px solid #2c2c2c;padding:9px 12px;cursor:pointer">Простой калькулятор (без экрана)</button>
+      <button id="arbw-x" style="background:#1a1a1a;color:#f4f4ef;border:1px solid #2c2c2c;padding:9px 12px;cursor:pointer">Закрыть</button></div></div>`;
+  document.body.appendChild(box);
+  let alive=true;const close=()=>{alive=false;box.remove()};
+  box.querySelector("#arbw-x").onclick=close;
+  box.onclick=e=>{if(e.target===box)close()};
+  box.querySelector("#arbw-simple").onclick=()=>{close();window.open("calc.html?mini=1","arbcalc","popup,width=700,height=200,left=200,top=0")};
+  const st=box.querySelector("#arbw-st");
+  st.textContent=seen()?"⚠ Программа ArbCalc не отвечает. Запустите ArbCalc.bat — окно закроется само.":"⚠ Программа ArbCalc не найдена на этом компьютере.";
+  for(let i=0;i<120&&alive;i++){
+    await new Promise(r=>setTimeout(r,1000));
+    if(await ping()){ok();close();return}
+  }
 };
+/* при открытии сайта тихо проверяем, есть ли программа: если да — запоминаем и красим кнопку */
+(async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),1500);await fetch("http://127.0.0.1:8765/state",{mode:"no-cors",cache:"no-store",signal:c.signal});
+  try{localStorage.setItem("arbcalc_ok","1")}catch(e){}
+  const b=document.getElementById("calcbtn");if(b&&!b.dataset.dot){b.dataset.dot=1;b.textContent="● "+b.textContent.replace(/^📡\s*/,"")}}catch(e){}})();
 document.getElementById("sndbtn").onclick=()=>{SND=!SND;try{localStorage.setItem("arbsnd",SND?"1":"0")}catch(e){}sndUI();chime()};sndUI();
 let CHANY=false;
 function pbSync(){const box=document.getElementById("pinbox"),nP=Object.keys(PIN).length,nC=Object.keys(CH).length,jb=document.getElementById("pbjump");
